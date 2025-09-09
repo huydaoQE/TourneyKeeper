@@ -71,13 +71,16 @@ export default function AuthPage() {
       const res = await apiRequest("POST", "/api/login", credentials);
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: async (data) => {
+      // Set user data immediately in cache to avoid loading state
+      queryClient.setQueryData(["/api/user"], data);
+      
       toast({
         title: "Welcome back!",
         description: "You have been logged in successfully.",
       });
-      // Invalidate and refetch auth state, then navigate
-      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      
+      // Navigate immediately
       setLocation("/");
     },
     onError: (error: any) => {
@@ -94,13 +97,16 @@ export default function AuthPage() {
       const res = await apiRequest("POST", "/api/register", credentials);
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: async (data) => {
+      // Set user data immediately in cache to avoid loading state
+      queryClient.setQueryData(["/api/user"], data);
+      
       toast({
         title: "Welcome!",
         description: "Your account has been created successfully.",
       });
-      // Invalidate and refetch auth state, then navigate
-      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      
+      // Navigate immediately
       setLocation("/");
     },
     onError: (error: any) => {
