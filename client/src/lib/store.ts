@@ -4,14 +4,14 @@ import type { InsertTournament } from '@shared/schema';
 
 interface WizardState {
   currentStep: number;
-  tournamentData: Partial<InsertTournament>;
+  tournamentData: Partial<InsertTournament> & { id?: string };
   isValid: boolean;
   errors: Record<string, string>;
 }
 
 interface WizardActions {
   setStep: (step: number) => void;
-  updateTournament: (data: Partial<InsertTournament>) => void;
+  updateTournament: (data: Partial<InsertTournament> & { id?: string }) => void;
   setValid: (valid: boolean) => void;
   setErrors: (errors: Record<string, string>) => void;
   reset: () => void;
@@ -44,7 +44,7 @@ export const useWizardStore = create<WizardStore>()(
         set({ currentStep: Math.max(0, Math.min(6, step)) });
       },
       
-      updateTournament: (data: Partial<InsertTournament>) => {
+      updateTournament: (data: Partial<InsertTournament> & { id?: string }) => {
         set(state => ({
           tournamentData: { ...state.tournamentData, ...data }
         }));
