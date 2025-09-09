@@ -164,8 +164,9 @@ export default function TournamentWizard() {
     if (currentStep < 6) {
       nextStep();
     } else {
-      // Final step - redirect to tournament detail
+      // Final step - redirect to tournament detail and reset wizard
       if (tournamentData.id) {
+        reset(); // Clear wizard data for next tournament creation
         setLocation(`/tournaments/${tournamentData.id}`);
       }
     }
