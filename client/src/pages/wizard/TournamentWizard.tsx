@@ -72,7 +72,12 @@ export default function TournamentWizard() {
   const createTournamentMutation = useMutation({
     mutationFn: api.tournaments.create,
     onSuccess: (tournament) => {
-      updateTournament({ id: tournament.id });
+      // Update the local state with the complete tournament data from server,
+      // including the correct organizerId
+      updateTournament({ 
+        id: tournament.id,
+        organizerId: tournament.organizerId 
+      });
       toast({
         title: "Tournament Created",
         description: "Your tournament has been saved successfully!"
