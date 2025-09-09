@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { useParams } from 'wouter';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import { GlassCard } from '@/components/ui/glass-card';
 import { Button } from '@/components/ui/button';
@@ -43,8 +42,11 @@ interface Tournament {
   organizerId: string;
 }
 
-export function SeedingManager() {
-  const { tournamentId } = useParams() as { tournamentId: string };
+interface SeedingManagerProps {
+  tournamentId: string;
+}
+
+export function SeedingManager({ tournamentId }: SeedingManagerProps) {
   const { toast } = useToast();
   const [localParticipants, setLocalParticipants] = useState<Participant[]>([]);
   const [isDirty, setIsDirty] = useState(false);
@@ -188,13 +190,7 @@ export function SeedingManager() {
   // Show all participants in seeding, including pending ones
   const approvedParticipants = localParticipants;
   const availableParticipants = localParticipants;
-  
-  // Debug logging to see what formatType we're getting
-  console.log('Tournament data:', tournament);
-  console.log('formatType:', tournament?.formatType);
-  
   const isPlayoffOrSwiss = tournament?.formatType === 'PLAYOFF' || tournament?.formatType === 'SWISS';
-  console.log('isPlayoffOrSwiss:', isPlayoffOrSwiss);
 
   // Render different views based on tournament format
   const renderBranchView = () => {
