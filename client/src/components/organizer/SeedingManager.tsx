@@ -188,7 +188,13 @@ export function SeedingManager() {
   // Show all participants in seeding, including pending ones
   const approvedParticipants = localParticipants;
   const availableParticipants = localParticipants;
+  
+  // Debug logging to see what formatType we're getting
+  console.log('Tournament data:', tournament);
+  console.log('formatType:', tournament?.formatType);
+  
   const isPlayoffOrSwiss = tournament?.formatType === 'PLAYOFF' || tournament?.formatType === 'SWISS';
+  console.log('isPlayoffOrSwiss:', isPlayoffOrSwiss);
 
   // Render different views based on tournament format
   const renderBranchView = () => {
