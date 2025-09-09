@@ -15,6 +15,7 @@ import { useState, useEffect } from "react";
 import { WizardStepGeneral } from "./steps/WizardStepGeneral";
 import { WizardStepDiscipline } from "./steps/WizardStepDiscipline";
 import { WizardStepFormat } from "./steps/WizardStepFormat";
+import { WizardStepAdditionalSetup } from "./steps/WizardStepAdditionalSetup";
 import { WizardStepParticipants } from "./steps/WizardStepParticipants";
 import { WizardStepReview } from "./steps/WizardStepReview";
 import { WizardStepBranding } from "./steps/WizardStepBranding";
@@ -24,6 +25,7 @@ const STEP_TITLES = [
   "General Information",
   "Choose Discipline", 
   "Tournament Format",
+  "Additional Setup",
   "Add Participants",
   "Review Settings",
   "Branding & Sponsors",
@@ -34,6 +36,7 @@ const STEP_DESCRIPTIONS = [
   "Basic tournament details and scheduling",
   "Select the sport or esport for your tournament", 
   "Configure tournament structure and rules",
+  "Set up registration and tournament timeline",
   "Add teams and manage registration",
   "Confirm all tournament settings",
   "Customize appearance and add sponsors",
@@ -163,7 +166,7 @@ export default function TournamentWizard() {
       }
     }
     
-    if (currentStep < 6) {
+    if (currentStep < 7) {
       nextStep();
     } else {
       // Final step - redirect to tournament detail and reset wizard
@@ -193,15 +196,16 @@ export default function TournamentWizard() {
       case 0: return <WizardStepGeneral />;
       case 1: return <WizardStepDiscipline />;
       case 2: return <WizardStepFormat />;
-      case 3: return <WizardStepParticipants />;
-      case 4: return <WizardStepReview />;
-      case 5: return <WizardStepBranding />;
-      case 6: return <WizardStepLaunch />;
+      case 3: return <WizardStepAdditionalSetup />;
+      case 4: return <WizardStepParticipants />;
+      case 5: return <WizardStepReview />;
+      case 6: return <WizardStepBranding />;
+      case 7: return <WizardStepLaunch />;
       default: return <WizardStepGeneral />;
     }
   };
 
-  const progress = ((currentStep + 1) / 7) * 100;
+  const progress = ((currentStep + 1) / 8) * 100;
 
   return (
     <div className="min-h-screen bg-background">
@@ -223,7 +227,7 @@ export default function TournamentWizard() {
           <div className="mb-8">
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm text-muted-foreground">
-                Step {currentStep + 1} of 7
+                Step {currentStep + 1} of 8
               </span>
               <span className="text-sm text-muted-foreground">
                 {Math.round(progress)}% Complete
@@ -232,7 +236,7 @@ export default function TournamentWizard() {
             <Progress value={progress} className="h-2 mb-6" />
             
             {/* Step Indicators */}
-            <div className="grid grid-cols-7 gap-2">
+            <div className="grid grid-cols-8 gap-2">
               {STEP_TITLES.map((title, index) => (
                 <button
                   key={index}
@@ -254,7 +258,7 @@ export default function TournamentWizard() {
                       ? 'bg-secondary text-secondary-foreground'
                       : 'bg-muted text-muted-foreground'
                   }`}>
-                    {index === 6 ? (
+                    {index === 7 ? (
                       <Rocket className="w-4 h-4" />
                     ) : (
                       <span className="text-xs font-bold">{index}</span>
@@ -313,7 +317,7 @@ export default function TournamentWizard() {
               <Button
                 onClick={handleNext}
                 disabled={!isValid || createTournamentMutation.isPending || updateTournamentMutation.isPending}
-                className={currentStep === 6 ? 
+                className={currentStep === 7 ? 
                   "bg-gradient-to-r from-primary to-secondary text-primary-foreground neon-glow" : 
                   ""
                 }
@@ -321,7 +325,7 @@ export default function TournamentWizard() {
               >
                 {createTournamentMutation.isPending || updateTournamentMutation.isPending ? (
                   "Saving..."
-                ) : currentStep === 6 ? (
+                ) : currentStep === 7 ? (
                   <>
                     <Trophy className="w-4 h-4 mr-2" />
                     Launch Tournament

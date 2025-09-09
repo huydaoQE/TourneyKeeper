@@ -5,11 +5,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useWizardStore } from "@/lib/store";
 import { formatSchema, type FormatForm } from "@/lib/validations";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Trophy, Users, Target } from "lucide-react";
 import { useEffect, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { Discipline } from "@shared/schema";
 
 export function WizardStepFormat() {
   const { tournamentData, updateTournament, setValid, setErrors } = useWizardStore();
@@ -24,6 +27,10 @@ export function WizardStepFormat() {
         groupSize: 4,
         advanceCount: 2,
         rounds: 5,
+        playStyle: "",
+        roundTrip: false,
+        gameDuration: undefined,
+        overtimeEnabled: false,
         ...(tournamentData.settingsJson as any)
       }
     }
@@ -31,6 +38,33 @@ export function WizardStepFormat() {
 
   const watchedValues = form.watch();
   const selectedFormat = form.watch("formatType");
+
+  // Get the selected discipline to show sport-specific settings
+  const { data: disciplines = [] } = useQuery<Discipline[]>({
+    queryKey: ["/api/v1/disciplines"]
+  });
+  
+  const selectedDiscipline = disciplines.find(d => d.id === tournamentData.disciplineId);
+  const disciplineName = selectedDiscipline?.name || "";
+
+  // Get sport-specific play style options
+  const getPlayStyleOptions = (disciplineName: string) => {
+    const options: { [key: string]: string[] } = {
+      'Football': ['5v5', '7v7', '11v11'],
+      'Basketball': ['3v3', '5v5'],
+      'Volleyball': ['6v6', '4v4'],
+      'Rugby': ['7s', '15s'],
+      'Cricket': ['T20', 'ODI', 'Test'],
+      'FIFA': ['1v1', '2v2'],
+      'Rocket League': ['1v1', '2v2', '3v3'],
+      'Counter-Strike 2': ['5v5', '3v3'],
+      'Valorant': ['5v5'],
+      'Overwatch 2': ['6v6', '5v5']
+    };
+    return options[disciplineName] || [];
+  };
+
+  const playStyleOptions = getPlayStyleOptions(disciplineName);
 
   // Memoize validation function
   const validateForm = useCallback(() => {
@@ -291,6 +325,116 @@ export function WizardStepFormat() {
                     </FormItem>
                   )}
                 />
+              )}
+
+              {/* Sport-Specific Settings */}
+              {playStyleOptions.length > 0 && (
+                <div>
+                  <h4 className="font-display font-medium text-base mb-4 text-muted-foreground">
+                    {disciplineName} Settings
+                  </h4>
+                  <div className="space-y-6">
+                    {/* Play Style */}
+                    <FormField
+                      control={form.control}
+                      name="settingsJson.playStyle"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Play Style</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-play-style">
+                                <SelectValue placeholder="Select play style" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {playStyleOptions.map(option => (
+                                <SelectItem key={option} value={option}>{option}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Round Trip */}
+                    <FormField
+                      control={form.control}
+                      name="settingsJson.roundTrip"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between">
+                          <div className="space-y-0.5">
+                            <FormLabel>Round Trip</FormLabel>
+                            <div className="text-sm text-muted-foreground">
+                              Teams play both home and away matches
+                            </div>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              data-testid="switch-round-trip"
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Game Duration (for applicable sports) */}
+                    {(['Football', 'Basketball', 'Cricket', 'Rugby'].includes(disciplineName)) && (
+                      <FormField
+                        control={form.control}
+                        name="settingsJson.gameDuration"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Game Duration (minutes)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                max="180"
+                                placeholder="90"
+                                {...field}
+                                onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                                data-testid="input-game-duration"
+                              />
+                            </FormControl>
+                            <div className="text-sm text-muted-foreground">
+                              Standard game duration for this sport
+                            </div>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
+                    {/* Overtime (for applicable sports) */}
+                    {(['Football', 'Basketball', 'Rugby'].includes(disciplineName)) && (
+                      <FormField
+                        control={form.control}
+                        name="settingsJson.overtimeEnabled"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center justify-between">
+                            <div className="space-y-0.5">
+                              <FormLabel>Overtime Enabled</FormLabel>
+                              <div className="text-sm text-muted-foreground">
+                                Allow overtime periods for tied games
+                              </div>
+                            </div>
+                            <FormControl>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                data-testid="switch-overtime"
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    )}
+                  </div>
+                </div>
               )}
             </div>
           </GlassCard>

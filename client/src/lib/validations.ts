@@ -36,7 +36,12 @@ export const formatSchema = insertTournamentSchema.pick({
     thirdPlace: z.boolean().default(false),
     groupSize: z.number().min(3).max(8).optional(),
     advanceCount: z.number().min(1).optional(),
-    rounds: z.number().min(3).max(15).optional()
+    rounds: z.number().min(3).max(15).optional(),
+    // Sport-specific settings
+    playStyle: z.string().optional(), // e.g., "5v5", "7v7", "11v11" for Football
+    roundTrip: z.boolean().default(false), // Whether teams play both home and away
+    gameDuration: z.number().min(1).max(180).optional(), // Game duration in minutes
+    overtimeEnabled: z.boolean().default(false) // Whether overtime is enabled
   }).default({})
 });
 
