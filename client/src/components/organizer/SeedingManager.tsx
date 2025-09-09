@@ -60,7 +60,7 @@ export function SeedingManager() {
     queryKey: ['/api/v1/teams'],
   });
 
-  const { data: tournament } = useQuery<Tournament>({
+  const { data: tournament, isLoading: tournamentLoading } = useQuery<Tournament>({
     queryKey: ['/api/v1/tournaments', tournamentId],
     enabled: !!tournamentId,
   });
@@ -172,12 +172,12 @@ export function SeedingManager() {
     setSelectedSlot(null);
   };
 
-  if (isLoading) {
+  if (isLoading || tournamentLoading) {
     return (
       <GlassCard className="p-6">
         <div className="text-center py-16">
           <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading participants...</p>
+          <p className="text-muted-foreground">Loading tournament data...</p>
         </div>
       </GlassCard>
     );
@@ -190,9 +190,17 @@ export function SeedingManager() {
   const availableParticipants = localParticipants;
   const isPlayoffOrSwiss = tournament?.formatType === 'PLAYOFF' || tournament?.formatType === 'SWISS';
   
-  console.log('Tournament data:', tournament);
-  console.log('formatType:', tournament?.formatType);
-  console.log('isPlayoffOrSwiss:', isPlayoffOrSwiss);
+  // Ensure tournament data is loaded before proceeding
+  if (!tournament) {
+    return (
+      <GlassCard className="p-6">
+        <div className="text-center py-16">
+          <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading tournament data...</p>
+        </div>
+      </GlassCard>
+    );
+  }
 
   // Render different views based on tournament format
   const renderBranchView = () => {
