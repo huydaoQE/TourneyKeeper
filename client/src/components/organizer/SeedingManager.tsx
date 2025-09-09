@@ -38,7 +38,7 @@ interface Team {
 
 interface Tournament {
   id: string;
-  format: string;
+  formatType: string;
   name: string;
   organizerId: string;
 }
@@ -185,9 +185,10 @@ export function SeedingManager() {
 
   // Always show bracket/table view, even with no participants
 
-  const approvedParticipants = localParticipants.filter(p => p.approvedAt);
-  const availableParticipants = localParticipants.filter(p => p.approvedAt);
-  const isPlayoffOrSwiss = tournament?.format === 'playoff' || tournament?.format === 'swiss';
+  // Show all participants in seeding, including pending ones
+  const approvedParticipants = localParticipants;
+  const availableParticipants = localParticipants;
+  const isPlayoffOrSwiss = tournament?.formatType === 'PLAYOFF' || tournament?.formatType === 'SWISS';
 
   // Render different views based on tournament format
   const renderBranchView = () => {
