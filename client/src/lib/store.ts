@@ -41,7 +41,7 @@ export const useWizardStore = create<WizardStore>()(
       ...initialState,
       
       setStep: (step: number) => {
-        set({ currentStep: Math.max(0, Math.min(6, step)) });
+        set({ currentStep: Math.max(0, Math.min(7, step)) });
       },
       
       updateTournament: (data: Partial<InsertTournament> & { id?: string }) => {
@@ -64,7 +64,7 @@ export const useWizardStore = create<WizardStore>()(
       
       nextStep: () => {
         const { currentStep } = get();
-        set({ currentStep: Math.min(6, currentStep + 1) });
+        set({ currentStep: Math.min(7, currentStep + 1) });
       },
       
       prevStep: () => {
