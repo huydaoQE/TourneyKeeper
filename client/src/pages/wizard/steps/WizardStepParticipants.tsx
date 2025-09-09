@@ -28,12 +28,17 @@ export function WizardStepParticipants() {
 
   const { data: participants = [] } = useQuery<Participant[]>({
     queryKey: ["/api/v1/tournaments", tournamentData.id, "participants"],
-    enabled: !!tournamentData.id
+    enabled: !!tournamentData.id && typeof tournamentData.id === 'string'
   });
 
   const addParticipantMutation = useMutation({
     mutationFn: (teamId: string) => 
-      api.tournaments.addParticipant(tournamentData.id!, { teamId }),
+      api.tournaments.addParticipant(tournamentData.id!, { 
+        teamId,
+        seed: null,
+        approvedAt: null,
+        divisionId: null
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ 
         queryKey: ["/api/v1/tournaments", tournamentData.id, "participants"] 
@@ -57,7 +62,7 @@ export function WizardStepParticipants() {
     onSuccess: (team) => {
       queryClient.invalidateQueries({ queryKey: ["/api/v1/teams"] });
       // Auto-add the newly created team to tournament
-      if (tournamentData.id) {
+      if (tournamentData.id && typeof tournamentData.id === 'string') {
         addParticipantMutation.mutate(team.id);
       }
       setShowAddTeamModal(false);

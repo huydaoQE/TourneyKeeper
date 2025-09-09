@@ -219,6 +219,7 @@ export class MemStorage implements IStorage {
     const user: User = {
       ...insertUser,
       id: randomUUID(),
+      role: insertUser.role ?? "visitor",
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -268,6 +269,11 @@ export class MemStorage implements IStorage {
     const tournament: Tournament = {
       ...insertTournament,
       id: randomUUID(),
+      visibility: insertTournament.visibility ?? "PUBLIC",
+      status: insertTournament.status ?? "DRAFT",
+      timezone: insertTournament.timezone ?? "UTC",
+      registrationMode: insertTournament.registrationMode ?? "OPEN",
+      settingsJson: insertTournament.settingsJson ?? {},
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -301,6 +307,7 @@ export class MemStorage implements IStorage {
     const team: Team = {
       ...insertTeam,
       id: randomUUID(),
+      type: insertTeam.type ?? "team",
       createdAt: new Date(),
     };
     this.teams.set(team.id, team);

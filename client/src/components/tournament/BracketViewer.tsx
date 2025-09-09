@@ -66,7 +66,7 @@ interface PlayoffBracketProps {
 }
 
 function PlayoffBracket({ matches, getTeamName, getMatchStatusColor }: PlayoffBracketProps) {
-  const rounds = [...new Set(matches.map(m => m.round))].sort((a, b) => a - b);
+  const rounds = Array.from(new Set(matches.map(m => m.round))).sort((a, b) => a - b);
   
   return (
     <GlassCard>
@@ -292,7 +292,7 @@ interface SwissBracketProps {
 }
 
 function SwissBracket({ matches, participants, teams }: SwissBracketProps) {
-  const rounds = [...new Set(matches.map(m => m.round))].sort((a, b) => a - b);
+  const rounds = Array.from(new Set(matches.map(m => m.round))).sort((a, b) => a - b);
   const maxRound = Math.max(...rounds);
   
   // Calculate Swiss standings

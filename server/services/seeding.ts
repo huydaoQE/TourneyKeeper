@@ -68,6 +68,7 @@ export class SeedingService {
     const byesCount = bracketSize - participantCount;
 
     // Create main bracket division
+    const divisionId = randomUUID();
     const mainDivision: InsertDivision = {
       tournamentId,
       name: "Main Bracket",
@@ -89,7 +90,7 @@ export class SeedingService {
       for (let matchIndex = 0; matchIndex < matchesInRound; matchIndex++) {
         const match: InsertMatch = {
           tournamentId,
-          divisionId: mainDivision.id || randomUUID(), // Will be set when division is created
+          divisionId: divisionId,
           round,
           bestOf: settings.bestOf || 1,
           scheduledAt: null,
@@ -131,7 +132,7 @@ export class SeedingService {
     if (settings.thirdPlace && rounds >= 2) {
       const thirdPlaceMatch: InsertMatch = {
         tournamentId,
-        divisionId: mainDivision.id || randomUUID(),
+        divisionId: divisionId,
         round: rounds, // Same round as final
         bestOf: settings.bestOf || 1,
         scheduledAt: null,
@@ -176,6 +177,7 @@ export class SeedingService {
       const group = groups[groupIndex];
       if (group.length < 2) continue; // Skip groups with less than 2 participants
 
+      const divisionId = randomUUID();
       const division: InsertDivision = {
         tournamentId,
         name: `Group ${String.fromCharCode(65 + groupIndex)}`, // A, B, C, etc.
@@ -195,7 +197,7 @@ export class SeedingService {
         for (let j = i + 1; j < group.length; j++) {
           const match: InsertMatch = {
             tournamentId,
-            divisionId: division.id || randomUUID(),
+            divisionId: divisionId,
             round: 1, // All group matches are round 1
             bestOf: settings.bestOf || 1,
             scheduledAt: null,
@@ -226,6 +228,7 @@ export class SeedingService {
   ): BracketGenerationResult {
     const rounds = settings.rounds || Math.ceil(Math.log2(participants.length));
     
+    const divisionId = randomUUID();
     const division: InsertDivision = {
       tournamentId,
       name: "Swiss System",
@@ -249,7 +252,7 @@ export class SeedingService {
     // Generate first round matches (random or seeded pairing)
     const firstRoundMatches = this.generateSwissRoundMatches(
       tournamentId,
-      division.id || randomUUID(),
+      divisionId,
       participants,
       1,
       []
