@@ -17,6 +17,7 @@ function Router() {
       <Route path="/tournaments" component={Browse} />
       <Route path="/tournaments/:id" component={TournamentDetail} />
       <Route path="/create" component={TournamentWizard} />
+      <Route path="/wizard" component={TournamentWizard} />
       <Route path="/organizer/console/:id?" component={Console} />
       <Route component={NotFound} />
     </Switch>
