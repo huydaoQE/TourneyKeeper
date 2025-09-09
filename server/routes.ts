@@ -77,11 +77,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // PATCH /api/v1/tournaments/:id - Update tournament (protected)
   app.patch("/api/v1/tournaments/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const updates = insertTournamentSchema.partial().parse(req.body);
-      const tournament = await storage.updateTournament(req.params.id, updates);
-      if (!tournament) {
+      // First check if tournament exists and if user is the owner
+      const existingTournament = await storage.getTournament(req.params.id);
+      if (!existingTournament) {
         return res.status(404).json({ message: "Tournament not found" });
       }
+      
+      // Only allow the tournament creator to update it
+      if (existingTournament.organizerId !== req.user.id) {
+        return res.status(403).json({ message: "Access denied. Only the tournament creator can modify this tournament." });
+      }
+
+      const updates = insertTournamentSchema.partial().parse(req.body);
+      const tournament = await storage.updateTournament(req.params.id, updates);
       res.json(tournament);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -101,9 +109,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST /api/v1/tournaments/:id/participants - Add participant
-  app.post("/api/v1/tournaments/:id/participants", async (req, res) => {
+  // POST /api/v1/tournaments/:id/participants - Add participant (protected)
+  app.post("/api/v1/tournaments/:id/participants", isAuthenticated, async (req: any, res) => {
     try {
+      // Check if tournament exists and if user is the owner
+      const tournament = await storage.getTournament(req.params.id);
+      if (!tournament) {
+        return res.status(404).json({ message: "Tournament not found" });
+      }
+      
+      // Only allow the tournament creator to add participants
+      if (tournament.organizerId !== req.user.id) {
+        return res.status(403).json({ message: "Access denied. Only the tournament creator can add participants." });
+      }
+
       const validatedData = insertParticipantSchema.parse({
         ...req.body,
         tournamentId: req.params.id
@@ -151,15 +170,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // PATCH /api/v1/matches/:id - Update match
-  app.patch("/api/v1/matches/:id", async (req, res) => {
+  // PATCH /api/v1/matches/:id - Update match (protected)
+  app.patch("/api/v1/matches/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const updates = insertMatchSchema.partial().parse(req.body);
-      const match = await storage.updateMatch(req.params.id, updates);
+      // First get the match to find its tournament
+      const match = await storage.getMatch(req.params.id);
       if (!match) {
         return res.status(404).json({ message: "Match not found" });
       }
-      res.json(match);
+      
+      // Check if tournament exists and if user is the owner
+      const tournament = await storage.getTournament(match.tournamentId);
+      if (!tournament) {
+        return res.status(404).json({ message: "Tournament not found" });
+      }
+      
+      // Only allow the tournament creator to update matches
+      if (tournament.organizerId !== req.user.id) {
+        return res.status(403).json({ message: "Access denied. Only the tournament creator can update matches." });
+      }
+
+      const updates = insertMatchSchema.partial().parse(req.body);
+      const updatedMatch = await storage.updateMatch(req.params.id, updates);
+      res.json(updatedMatch);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Validation error", errors: error.errors });
@@ -168,9 +201,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST /api/v1/matches/:id/report - Report match score
-  app.post("/api/v1/matches/:id/report", async (req, res) => {
+  // POST /api/v1/matches/:id/report - Report match score (protected)
+  app.post("/api/v1/matches/:id/report", isAuthenticated, async (req: any, res) => {
     try {
+      // First get the match to find its tournament
+      const existingMatch = await storage.getMatch(req.params.id);
+      if (!existingMatch) {
+        return res.status(404).json({ message: "Match not found" });
+      }
+      
+      // Check if tournament exists and if user is the owner
+      const tournament = await storage.getTournament(existingMatch.tournamentId);
+      if (!tournament) {
+        return res.status(404).json({ message: "Tournament not found" });
+      }
+      
+      // Only allow the tournament creator to report match scores
+      if (tournament.organizerId !== req.user.id) {
+        return res.status(403).json({ message: "Access denied. Only the tournament creator can report match scores." });
+      }
+
       const { score, events } = req.body;
       
       // Update match with result
@@ -178,10 +228,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         resultJson: { score, events },
         status: "REPORTED"
       });
-      
-      if (!match) {
-        return res.status(404).json({ message: "Match not found" });
-      }
       
       // Create score events if provided
       if (events && Array.isArray(events)) {
@@ -237,9 +283,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST /api/v1/tournaments/:id/sponsors - Add sponsor
-  app.post("/api/v1/tournaments/:id/sponsors", async (req, res) => {
+  // POST /api/v1/tournaments/:id/sponsors - Add sponsor (protected)
+  app.post("/api/v1/tournaments/:id/sponsors", isAuthenticated, async (req: any, res) => {
     try {
+      // Check if tournament exists and if user is the owner
+      const tournament = await storage.getTournament(req.params.id);
+      if (!tournament) {
+        return res.status(404).json({ message: "Tournament not found" });
+      }
+      
+      // Only allow the tournament creator to add sponsors
+      if (tournament.organizerId !== req.user.id) {
+        return res.status(403).json({ message: "Access denied. Only the tournament creator can add sponsors." });
+      }
+
       const validatedData = insertSponsorSchema.parse({
         ...req.body,
         tournamentId: req.params.id
@@ -267,12 +324,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST /api/v1/tournaments/:id/landing/generate - Generate landing page
-  app.post("/api/v1/tournaments/:id/landing/generate", async (req, res) => {
+  // POST /api/v1/tournaments/:id/landing/generate - Generate landing page (protected)
+  app.post("/api/v1/tournaments/:id/landing/generate", isAuthenticated, async (req: any, res) => {
     try {
       const tournament = await storage.getTournament(req.params.id);
       if (!tournament) {
         return res.status(404).json({ message: "Tournament not found" });
+      }
+      
+      // Only allow the tournament creator to generate landing pages
+      if (tournament.organizerId !== req.user.id) {
+        return res.status(403).json({ message: "Access denied. Only the tournament creator can generate landing pages." });
       }
 
       // Generate AI landing page content
@@ -314,16 +376,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST /api/v1/tournaments/:id/publish - Publish tournament
-  app.post("/api/v1/tournaments/:id/publish", async (req, res) => {
+  // POST /api/v1/tournaments/:id/publish - Publish tournament (protected)
+  app.post("/api/v1/tournaments/:id/publish", isAuthenticated, async (req: any, res) => {
     try {
+      // Check if tournament exists and if user is the owner
+      const existingTournament = await storage.getTournament(req.params.id);
+      if (!existingTournament) {
+        return res.status(404).json({ message: "Tournament not found" });
+      }
+      
+      // Only allow the tournament creator to publish it
+      if (existingTournament.organizerId !== req.user.id) {
+        return res.status(403).json({ message: "Access denied. Only the tournament creator can publish this tournament." });
+      }
+
       const tournament = await storage.updateTournament(req.params.id, {
         status: "OPEN_REGISTRATION"
       });
-      
-      if (!tournament) {
-        return res.status(404).json({ message: "Tournament not found" });
-      }
       
       res.json(tournament);
     } catch (error) {
