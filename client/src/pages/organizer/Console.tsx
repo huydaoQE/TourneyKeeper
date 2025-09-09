@@ -3,7 +3,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { 
   Settings, 
   Users, 
@@ -15,7 +15,8 @@ import {
   ArrowLeft,
   CheckCircle,
   AlertCircle,
-  ExternalLink
+  ExternalLink,
+  Shield
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useOrganizerConsoleStore } from "@/lib/store";
@@ -24,28 +25,46 @@ import { ParticipantManager } from "@/components/organizer/ParticipantManager";
 import { SeedingManager } from "@/components/organizer/SeedingManager";
 import { MatchManager } from "@/components/organizer/MatchManager";
 import { ContentManager } from "@/components/organizer/ContentManager";
+import { useAuth } from "@/hooks/useAuth";
 import type { Tournament, Participant, Match } from "@shared/schema";
+import { useEffect } from "react";
 
 export default function Console() {
   const { id } = useParams<{ id?: string }>();
   const { activeTab, setActiveTab } = useOrganizerConsoleStore();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
 
-  const { data: tournament, isLoading } = useQuery<Tournament>({
+  const { data: tournament, isLoading: tournamentLoading } = useQuery<Tournament>({
     queryKey: ["/api/v1/tournaments", id],
-    enabled: !!id
+    enabled: !!id && isAuthenticated
   });
 
   const { data: participants = [] } = useQuery<Participant[]>({
     queryKey: ["/api/v1/tournaments", id, "participants"],
-    enabled: !!id
+    enabled: !!id && isAuthenticated
   });
 
-  const { data: bracketData } = useQuery({
+  const { data: bracketData } = useQuery<{ tournament: Tournament; divisions: any[]; matches: Match[]; participants: Participant[] }>({
     queryKey: ["/api/v1/tournaments", id, "bracket"],
-    enabled: !!id
+    enabled: !!id && isAuthenticated
   });
 
-  if (isLoading || !tournament) {
+  // Authentication and authorization checks
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      setLocation('/auth');
+    }
+  }, [isAuthenticated, isLoading, setLocation]);
+
+  useEffect(() => {
+    if (tournament && user && tournament.organizerId !== user.id) {
+      // User is not the owner, redirect to tournament detail page
+      setLocation(`/tournaments/${id}`);
+    }
+  }, [tournament, user, id, setLocation]);
+
+  if (isLoading || tournamentLoading || !tournament) {
     return (
       <div className="min-h-screen bg-background">
         <Navigation />
@@ -58,6 +77,38 @@ export default function Console() {
                 {[1,2,3].map(i => (
                   <div key={i} className="h-32 bg-muted rounded"></div>
                 ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Additional check after loading - ensure user owns this tournament
+  if (tournament && user && tournament.organizerId !== user.id) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="pt-32 pb-20 px-4">
+          <div className="container mx-auto text-center">
+            <div className="max-w-md mx-auto">
+              <Shield className="w-16 h-16 text-muted-foreground mx-auto mb-6" />
+              <h1 className="font-display font-bold text-2xl mb-4">Access Denied</h1>
+              <p className="text-muted-foreground mb-6">
+                You can only manage tournaments that you created.
+              </p>
+              <div className="flex gap-4 justify-center">
+                <Link href={`/tournaments/${id}`}>
+                  <Button variant="outline" data-testid="button-view-tournament">
+                    View Tournament
+                  </Button>
+                </Link>
+                <Link href="/tournaments">
+                  <Button data-testid="button-browse-tournaments">
+                    Browse Tournaments
+                  </Button>
+                </Link>
               </div>
             </div>
           </div>

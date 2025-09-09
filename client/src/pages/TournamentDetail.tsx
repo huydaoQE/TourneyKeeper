@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTournamentDetailStore } from "@/lib/store";
 import { BracketViewer } from "@/components/tournament/BracketViewer";
 import { MatchCard } from "@/components/tournament/MatchCard";
+import { useAuth } from "@/hooks/useAuth";
 import type { Tournament, Discipline, Participant, Match, Team, Sponsor } from "@shared/schema";
 
 interface BracketData {
@@ -32,6 +33,7 @@ interface BracketData {
 export default function TournamentDetail() {
   const { id } = useParams<{ id: string }>();
   const { selectedView, setView } = useTournamentDetailStore();
+  const { user, isAuthenticated } = useAuth();
 
   const { data: tournament, isLoading: tournamentLoading } = useQuery<Tournament>({
     queryKey: ["/api/v1/tournaments", id],
@@ -123,16 +125,19 @@ export default function TournamentDetail() {
                 )}
               </div>
               <div className="text-right">
-                <Link href={`/organizer/console/${tournament.id}`}>
-                  <Button 
-                    variant="outline" 
-                    className="mb-2"
-                    data-testid="button-manage-tournament"
-                  >
-                    <Settings className="w-4 h-4 mr-2" />
-                    Manage
-                  </Button>
-                </Link>
+                {/* Only show manage button if user owns this tournament */}
+                {isAuthenticated && user && tournament.organizerId === user.id && (
+                  <Link href={`/organizer/console/${tournament.id}`}>
+                    <Button 
+                      variant="outline" 
+                      className="mb-2"
+                      data-testid="button-manage-tournament"
+                    >
+                      <Settings className="w-4 h-4 mr-2" />
+                      Manage
+                    </Button>
+                  </Link>
+                )}
                 <br />
                 <Button 
                   className="bg-gradient-to-r from-primary to-secondary text-primary-foreground"
