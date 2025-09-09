@@ -80,11 +80,10 @@ export function WizardStepParticipants() {
     }
   });
 
-  // Check if step is valid (has at least 2 participants for most formats)
+  // This step is always valid - participants can be added later
   useEffect(() => {
-    const minParticipants = tournamentData.formatType === 'SWISS' ? 4 : 2;
-    setValid(participants.length >= minParticipants);
-  }, [participants.length, tournamentData.formatType, setValid]);
+    setValid(true);
+  }, [setValid]);
 
   const availableTeams = teams.filter(team => 
     !participants.some(p => p.teamId === team.id)
@@ -134,8 +133,8 @@ export function WizardStepParticipants() {
             <p className="text-muted-foreground">
               {participants.length} team{participants.length !== 1 ? 's' : ''} registered
               {participants.length < minParticipants && (
-                <span className="text-accent ml-2">
-                  (Minimum {minParticipants} required)
+                <span className="text-yellow-600 ml-2">
+                  (Recommended: {minParticipants} teams minimum for {tournamentData.formatType} format)
                 </span>
               )}
             </p>
@@ -207,9 +206,10 @@ export function WizardStepParticipants() {
         ) : (
           <GlassCard className="p-16 text-center">
             <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <h3 className="font-display font-bold text-xl mb-2">No Teams Yet</h3>
+            <h3 className="font-display font-bold text-xl mb-2">Add Teams (Optional)</h3>
             <p className="text-muted-foreground mb-6">
-              Add teams to your tournament to get started. You need at least {minParticipants} teams for this format.
+              You can add teams now or skip this step and add them later from the organizer console. 
+              For best results, add at least {minParticipants} teams for the {tournamentData.formatType} format.
             </p>
             <Button onClick={() => setShowAddTeamModal(true)} data-testid="button-add-first-team">
               <Plus className="w-4 h-4 mr-2" />
