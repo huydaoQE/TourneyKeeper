@@ -95,7 +95,15 @@ export default function TournamentWizard() {
             data: tournamentData
           });
         } else {
-          await createTournamentMutation.mutateAsync(tournamentData as any);
+          // Ensure all required fields are present
+          const completeData = {
+            ...tournamentData,
+            organizerId: tournamentData.organizerId || "temp-organizer-id", // TODO: Replace with actual user ID
+            disciplineId: tournamentData.disciplineId || "",
+            formatType: tournamentData.formatType || "PLAYOFF",
+            name: tournamentData.name || "Untitled Tournament"
+          };
+          await createTournamentMutation.mutateAsync(completeData as any);
         }
       } catch (error) {
         // Error handled by mutation

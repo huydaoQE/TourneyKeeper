@@ -19,7 +19,7 @@ export function WizardStepGeneral() {
       description: tournamentData.description || "",
       location: tournamentData.location || "",
       timezone: tournamentData.timezone || "UTC",
-      expectedParticipants: tournamentData.expectedParticipants || undefined
+      expectedParticipants: tournamentData.expectedParticipants || null
     }
   });
 

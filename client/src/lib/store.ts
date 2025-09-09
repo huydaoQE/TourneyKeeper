@@ -28,7 +28,8 @@ const initialState: WizardState = {
     visibility: 'PUBLIC',
     registrationMode: 'OPEN',
     timezone: 'UTC',
-    settingsJson: {}
+    settingsJson: {},
+    organizerId: "temp-organizer-id" // TODO: Replace with actual user ID
   },
   isValid: false,
   errors: {}
