@@ -9,7 +9,7 @@ import { useWizardStore } from "@/lib/store";
 import { formatSchema, type FormatForm } from "@/lib/validations";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Trophy, Users, Target } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 
 export function WizardStepFormat() {
   const { tournamentData, updateTournament, setValid, setErrors } = useWizardStore();
@@ -32,16 +32,31 @@ export function WizardStepFormat() {
   const watchedValues = form.watch();
   const selectedFormat = form.watch("formatType");
 
-  useEffect(() => {
+  // Memoize validation function
+  const validateForm = useCallback(() => {
     const isValid = form.formState.isValid && selectedFormat !== undefined;
     setValid(isValid);
     setErrors(form.formState.errors as any);
+  }, [form.formState.isValid, form.formState.errors, selectedFormat, setValid, setErrors]);
+
+  // Handle form validation
+  useEffect(() => {
+    validateForm();
+  }, [validateForm]);
+
+  // Handle store updates - separate effect with debouncing
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (selectedFormat) {
+        updateTournament({
+          formatType: watchedValues.formatType,
+          settingsJson: watchedValues.settingsJson
+        });
+      }
+    }, 100);
     
-    updateTournament({
-      formatType: watchedValues.formatType,
-      settingsJson: watchedValues.settingsJson
-    });
-  }, [watchedValues, form.formState.isValid, form.formState.errors, selectedFormat, updateTournament, setValid, setErrors]);
+    return () => clearTimeout(timeoutId);
+  }, [selectedFormat, watchedValues.formatType, watchedValues.settingsJson, updateTournament]);
 
   const formatDescriptions = {
     PLAYOFF: "Single or double elimination bracket. Teams are eliminated after losing.",

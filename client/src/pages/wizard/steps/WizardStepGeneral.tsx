@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useWizardStore } from "@/lib/store";
 import { generalInfoSchema, type GeneralInfoForm } from "@/lib/validations";
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 
 export function WizardStepGeneral() {
   const { tournamentData, updateTournament, setValid, setErrors } = useWizardStore();
@@ -25,14 +25,26 @@ export function WizardStepGeneral() {
 
   const watchedValues = form.watch();
 
-  useEffect(() => {
+  // Memoize validation function to prevent unnecessary re-renders
+  const validateAndUpdate = useCallback(() => {
     const isValid = form.formState.isValid && watchedValues.name?.length > 0;
     setValid(isValid);
     setErrors(form.formState.errors as any);
+  }, [form.formState.isValid, form.formState.errors, watchedValues.name, setValid, setErrors]);
+
+  // Handle form validation
+  useEffect(() => {
+    validateAndUpdate();
+  }, [validateAndUpdate]);
+
+  // Handle store updates - separate effect to avoid loops
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      updateTournament(watchedValues);
+    }, 100); // Small debounce to prevent rapid updates
     
-    // Update store with current values
-    updateTournament(watchedValues);
-  }, [watchedValues, form.formState.isValid, form.formState.errors, updateTournament, setValid, setErrors]);
+    return () => clearTimeout(timeoutId);
+  }, [watchedValues.name, watchedValues.slogan, watchedValues.description, watchedValues.location, watchedValues.timezone, watchedValues.expectedParticipants, updateTournament]);
 
   const timezones = [
     "UTC", "America/New_York", "America/Los_Angeles", "America/Chicago",
