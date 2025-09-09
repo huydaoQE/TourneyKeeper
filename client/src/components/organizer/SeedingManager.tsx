@@ -191,7 +191,7 @@ export function SeedingManager() {
 
   // Render different views based on tournament format
   const renderBranchView = () => {
-    const totalSlots = Math.max(8, Math.pow(2, Math.ceil(Math.log2(approvedParticipants.length))));
+    const totalSlots = Math.max(8, approvedParticipants.length > 0 ? Math.pow(2, Math.ceil(Math.log2(approvedParticipants.length))) : 8);
     const slots = Array.from({ length: totalSlots }, (_, i) => localParticipants[i] || null);
 
     return (
