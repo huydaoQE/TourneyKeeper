@@ -108,13 +108,13 @@ export default function Home() {
           {/* Sport/Esport Selection Grid */}
           <div className="mb-20">
             <h2 className="font-display font-bold text-3xl md:text-4xl text-center mb-12">
-              Choose Your <span className="text-primary">Arena</span>
+              or Join the <span className="text-primary">Arena</span>
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-6xl mx-auto">
               {[...sportDisciplines, ...esportDisciplines].map((discipline) => (
                 <Link 
                   key={discipline.id} 
-                  href={`/create?discipline=${discipline.id}`}
+                  href={`/tournaments?discipline=${discipline.id}`}
                   data-testid={`card-discipline-${discipline.name.toLowerCase().replace(/\s+/g, '-')}`}
                 >
                   <GlassCard className="sport-card cursor-pointer group p-6" hover>

@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { Search, Filter, Calendar, MapPin, Users, Trophy } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface Tournament {
   id: string;
@@ -29,9 +29,19 @@ interface Discipline {
 }
 
 export default function Browse() {
+  const searchParams = useSearch();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  // Check URL parameters for initial discipline filter
+  useEffect(() => {
+    const urlParams = new URLSearchParams(searchParams);
+    const disciplineParam = urlParams.get('discipline');
+    if (disciplineParam) {
+      setSelectedDiscipline(disciplineParam);
+    }
+  }, [searchParams]);
 
   const { data: tournaments = [] } = useQuery<Tournament[]>({
     queryKey: ["/api/v1/tournaments"]
