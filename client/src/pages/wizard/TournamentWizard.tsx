@@ -60,17 +60,9 @@ export default function TournamentWizard() {
   // Check authentication when component loads
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      setShowAuthDialog(true);
+      setLocation('/auth');
     }
-  }, [isAuthenticated, isLoading]);
-
-  const handleLogin = () => {
-    window.location.href = '/api/login';
-  };
-
-  const handleBackToHome = () => {
-    setLocation('/');
-  };
+  }, [isAuthenticated, isLoading, setLocation]);
 
   const createTournamentMutation = useMutation({
     mutationFn: api.tournaments.create,
@@ -336,38 +328,6 @@ export default function TournamentWizard() {
         </div>
       </div>
 
-      {/* Authentication Dialog */}
-      <Dialog open={showAuthDialog} onOpenChange={setShowAuthDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <LogIn className="w-5 h-5" />
-              Authentication Required
-            </DialogTitle>
-            <DialogDescription>
-              You need to be signed in to create tournaments. Please log in to continue with your tournament creation.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3 mt-4">
-            <Button 
-              onClick={handleLogin}
-              className="w-full"
-              data-testid="button-auth-dialog-login"
-            >
-              <LogIn className="w-4 h-4 mr-2" />
-              Sign In with Replit
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={handleBackToHome}
-              className="w-full"
-              data-testid="button-auth-dialog-back"
-            >
-              Back to Home
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
