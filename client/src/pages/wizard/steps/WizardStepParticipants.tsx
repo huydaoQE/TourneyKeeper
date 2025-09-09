@@ -36,7 +36,7 @@ export function WizardStepParticipants() {
       api.tournaments.addParticipant(tournamentData.id!, { 
         teamId,
         seed: null,
-        approvedAt: null,
+        approvedAt: new Date(),
         divisionId: null
       }),
     onSuccess: () => {

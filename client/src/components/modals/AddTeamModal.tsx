@@ -33,7 +33,12 @@ export function AddTeamModal({ tournamentId, onClose }: AddTeamModalProps) {
 
   const addParticipantMutation = useMutation({
     mutationFn: (teamId: string) => 
-      api.tournaments.addParticipant(tournamentId, { teamId }),
+      api.tournaments.addParticipant(tournamentId, { 
+        teamId,
+        seed: null,
+        approvedAt: new Date(),
+        divisionId: null
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ 
         queryKey: ["/api/v1/tournaments", tournamentId, "participants"] 
