@@ -188,6 +188,12 @@ export const insertTeamSchema = createInsertSchema(teams).omit({
 
 export const insertParticipantSchema = createInsertSchema(participants).omit({
   id: true,
+}).extend({
+  approvedAt: z.union([z.date(), z.string().datetime(), z.null()]).transform((val) => {
+    if (val === null) return null;
+    if (typeof val === 'string') return new Date(val);
+    return val;
+  }).optional(),
 });
 
 export const insertMatchSchema = createInsertSchema(matches).omit({
