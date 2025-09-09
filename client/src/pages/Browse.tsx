@@ -110,7 +110,7 @@ export default function Browse() {
                   <SelectValue placeholder="All Disciplines" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Disciplines</SelectItem>
+                  <SelectItem value="all">All Disciplines</SelectItem>
                   {disciplines.map(discipline => (
                     <SelectItem key={discipline.id} value={discipline.id}>
                       {discipline.name}

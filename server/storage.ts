@@ -9,9 +9,17 @@ import {
   type Sponsor, type InsertSponsor,
   type LandingPage, type InsertLandingPage,
   type Invite, type InsertInvite,
-  type Division, type InsertDivision
+  type Division, type InsertDivision,
+  users, disciplines, tournaments, teams, participants, divisions, matches, scoreEvents, sponsors, landingPages, invites
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { drizzle } from "drizzle-orm/neon-http";
+import { neon } from "@neondatabase/serverless";
+import { eq, and } from "drizzle-orm";
+
+// Initialize database connection
+const sql = neon(process.env.DATABASE_URL!);
+export const db = drizzle(sql);
 
 export interface IStorage {
   // Users
@@ -458,4 +466,222 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database Storage Implementation
+export class DrizzleStorage implements IStorage {
+  // Users
+  async getUser(id: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result[0];
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.email, email));
+    return result[0];
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const result = await db.insert(users).values({ ...user, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  // Disciplines
+  async getDisciplines(): Promise<Discipline[]> {
+    return await db.select().from(disciplines);
+  }
+
+  async getDiscipline(id: string): Promise<Discipline | undefined> {
+    const result = await db.select().from(disciplines).where(eq(disciplines.id, id));
+    return result[0];
+  }
+
+  async createDiscipline(discipline: InsertDiscipline): Promise<Discipline> {
+    const result = await db.insert(disciplines).values({ ...discipline, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  // Tournaments
+  async getTournaments(filters?: { status?: string; disciplineId?: string }): Promise<Tournament[]> {
+    let query = db.select().from(tournaments);
+    if (filters?.status) {
+      query = query.where(eq(tournaments.status, filters.status as any));
+    }
+    if (filters?.disciplineId) {
+      query = query.where(eq(tournaments.disciplineId, filters.disciplineId));
+    }
+    return await query;
+  }
+
+  async getTournament(id: string): Promise<Tournament | undefined> {
+    const result = await db.select().from(tournaments).where(eq(tournaments.id, id));
+    return result[0];
+  }
+
+  async createTournament(tournament: InsertTournament): Promise<Tournament> {
+    const result = await db.insert(tournaments).values({ ...tournament, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  async updateTournament(id: string, tournament: Partial<InsertTournament>): Promise<Tournament | undefined> {
+    const result = await db.update(tournaments).set(tournament).where(eq(tournaments.id, id)).returning();
+    return result[0];
+  }
+
+  // Teams
+  async getTeams(): Promise<Team[]> {
+    return await db.select().from(teams);
+  }
+
+  async getTeam(id: string): Promise<Team | undefined> {
+    const result = await db.select().from(teams).where(eq(teams.id, id));
+    return result[0];
+  }
+
+  async createTeam(team: InsertTeam): Promise<Team> {
+    const result = await db.insert(teams).values({ ...team, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  // Participants
+  async getParticipants(tournamentId: string): Promise<Participant[]> {
+    return await db.select().from(participants).where(eq(participants.tournamentId, tournamentId));
+  }
+
+  async createParticipant(participant: InsertParticipant): Promise<Participant> {
+    const result = await db.insert(participants).values({ ...participant, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  async updateParticipant(id: string, participant: Partial<InsertParticipant>): Promise<Participant | undefined> {
+    const result = await db.update(participants).set(participant).where(eq(participants.id, id)).returning();
+    return result[0];
+  }
+
+  // Divisions  
+  async getDivisions(tournamentId: string): Promise<Division[]> {
+    return await db.select().from(divisions).where(eq(divisions.tournamentId, tournamentId));
+  }
+
+  async createDivision(division: InsertDivision): Promise<Division> {
+    const result = await db.insert(divisions).values({ ...division, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  // Matches
+  async getMatches(tournamentId: string): Promise<Match[]> {
+    return await db.select().from(matches).where(eq(matches.tournamentId, tournamentId));
+  }
+
+  async getMatch(id: string): Promise<Match | undefined> {
+    const result = await db.select().from(matches).where(eq(matches.id, id));
+    return result[0];
+  }
+
+  async createMatch(match: InsertMatch): Promise<Match> {
+    const result = await db.insert(matches).values({ ...match, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  async updateMatch(id: string, match: Partial<InsertMatch>): Promise<Match | undefined> {
+    const result = await db.update(matches).set(match).where(eq(matches.id, id)).returning();
+    return result[0];
+  }
+
+  // Score Events
+  async getScoreEvents(matchId: string): Promise<ScoreEvent[]> {
+    return await db.select().from(scoreEvents).where(eq(scoreEvents.matchId, matchId));
+  }
+
+  async createScoreEvent(event: InsertScoreEvent): Promise<ScoreEvent> {
+    const result = await db.insert(scoreEvents).values({ ...event, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  // Sponsors
+  async getSponsors(tournamentId: string): Promise<Sponsor[]> {
+    return await db.select().from(sponsors).where(eq(sponsors.tournamentId, tournamentId));
+  }
+
+  async createSponsor(sponsor: InsertSponsor): Promise<Sponsor> {
+    const result = await db.insert(sponsors).values({ ...sponsor, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  // Landing Pages
+  async getLandingPage(tournamentId: string): Promise<LandingPage | undefined> {
+    const result = await db.select().from(landingPages).where(eq(landingPages.tournamentId, tournamentId));
+    return result[0];
+  }
+
+  async createLandingPage(landingPage: InsertLandingPage): Promise<LandingPage> {
+    const result = await db.insert(landingPages).values({ ...landingPage, id: randomUUID() }).returning();
+    return result[0];
+  }
+
+  async updateLandingPage(tournamentId: string, updates: Partial<InsertLandingPage>): Promise<LandingPage | undefined> {
+    const result = await db.update(landingPages).set(updates).where(eq(landingPages.tournamentId, tournamentId)).returning();
+    return result[0];
+  }
+
+  // Invites
+  async getInvites(tournamentId: string): Promise<Invite[]> {
+    return await db.select().from(invites).where(eq(invites.tournamentId, tournamentId));
+  }
+
+  async createInvite(invite: InsertInvite): Promise<Invite> {
+    const result = await db.insert(invites).values({ ...invite, id: randomUUID() }).returning();
+    return result[0];
+  }
+}
+
+// Seed data function
+async function seedDatabase() {
+  try {
+    // Check if data already exists
+    const existingDisciplines = await db.select().from(disciplines).limit(1);
+    if (existingDisciplines.length > 0) {
+      return; // Data already seeded
+    }
+
+    // Create sample disciplines
+    const disciplineData = [
+      { id: "disc_football", category: "SPORT" as const, name: "Football" },
+      { id: "disc_basketball", category: "SPORT" as const, name: "Basketball" },
+      { id: "disc_pickleball", category: "SPORT" as const, name: "Pickleball" },
+      { id: "disc_dota", category: "ESPORT" as const, name: "Dota 2" },
+      { id: "disc_lol", category: "ESPORT" as const, name: "League of Legends" },
+    ];
+
+    await db.insert(disciplines).values(disciplineData);
+
+    // Create sample organizer
+    await db.insert(users).values({
+      id: "user_organizer",
+      email: "organizer@tournament.com",
+      name: "Tournament Organizer",
+      role: "organizer",
+    });
+
+    // Create sample teams
+    const teamData = [
+      { id: "team_1", name: "Thunder Bolts", tag: "TB", type: "team" },
+      { id: "team_2", name: "Fire Dragons", tag: "FD", type: "team" },
+      { id: "team_3", name: "Ice Wolves", tag: "IW", type: "team" },
+      { id: "team_4", name: "Storm Eagles", tag: "SE", type: "team" },
+      { id: "team_5", name: "Night Hawks", tag: "NH", type: "team" },
+      { id: "team_6", name: "Cyber Knights", tag: "CK", type: "team" },
+      { id: "team_7", name: "Shadow Runners", tag: "SR", type: "team" },
+      { id: "team_8", name: "Phoenix Rising", tag: "PR", type: "team" }
+    ] as const;
+
+    await db.insert(teams).values(teamData);
+
+    console.log("Database seeded successfully");
+  } catch (error) {
+    console.error("Error seeding database:", error);
+  }
+}
+
+// Initialize and export storage
+const storage = new DrizzleStorage();
+seedDatabase(); // Seed on startup
+export { storage };
