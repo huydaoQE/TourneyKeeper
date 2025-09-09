@@ -1,0 +1,39 @@
+import { Switch, Route } from "wouter";
+import { queryClient } from "./lib/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import NotFound from "@/pages/not-found";
+import Home from "@/pages/Home";
+import Browse from "@/pages/Browse";
+import TournamentDetail from "@/pages/TournamentDetail";
+import TournamentWizard from "@/pages/wizard/TournamentWizard";
+import Console from "@/pages/organizer/Console";
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/" component={Home} />
+      <Route path="/tournaments" component={Browse} />
+      <Route path="/tournaments/:id" component={TournamentDetail} />
+      <Route path="/create" component={TournamentWizard} />
+      <Route path="/organizer/console/:id?" component={Console} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <div className="min-h-screen bg-background text-foreground">
+          <Toaster />
+          <Router />
+        </div>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

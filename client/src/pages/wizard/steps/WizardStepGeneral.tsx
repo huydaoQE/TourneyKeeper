@@ -1,0 +1,168 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useWizardStore } from "@/lib/store";
+import { generalInfoSchema, type GeneralInfoForm } from "@/lib/validations";
+import { useEffect } from "react";
+
+export function WizardStepGeneral() {
+  const { tournamentData, updateTournament, setValid, setErrors } = useWizardStore();
+
+  const form = useForm<GeneralInfoForm>({
+    resolver: zodResolver(generalInfoSchema),
+    defaultValues: {
+      name: tournamentData.name || "",
+      slogan: tournamentData.slogan || "",
+      description: tournamentData.description || "",
+      location: tournamentData.location || "",
+      timezone: tournamentData.timezone || "UTC",
+      expectedParticipants: tournamentData.expectedParticipants || undefined
+    }
+  });
+
+  const watchedValues = form.watch();
+
+  useEffect(() => {
+    const isValid = form.formState.isValid && watchedValues.name?.length > 0;
+    setValid(isValid);
+    setErrors(form.formState.errors as any);
+    
+    // Update store with current values
+    updateTournament(watchedValues);
+  }, [watchedValues, form.formState.isValid, form.formState.errors, updateTournament, setValid, setErrors]);
+
+  const timezones = [
+    "UTC", "America/New_York", "America/Los_Angeles", "America/Chicago",
+    "Europe/London", "Europe/Paris", "Europe/Berlin", "Asia/Tokyo",
+    "Asia/Shanghai", "Australia/Sydney"
+  ];
+
+  return (
+    <Form {...form}>
+      <form className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Tournament Name *</FormLabel>
+                <FormControl>
+                  <Input 
+                    placeholder="e.g., Spring Championship 2024"
+                    {...field}
+                    data-testid="input-tournament-name"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="slogan"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Tournament Slogan</FormLabel>
+                <FormControl>
+                  <Input 
+                    placeholder="e.g., Battle for Glory"
+                    {...field}
+                    data-testid="input-tournament-slogan"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description</FormLabel>
+              <FormControl>
+                <Textarea 
+                  placeholder="Describe your tournament, rules, prizes, and what makes it special..."
+                  className="min-h-[100px]"
+                  {...field}
+                  data-testid="textarea-tournament-description"
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <FormField
+            control={form.control}
+            name="location"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Location</FormLabel>
+                <FormControl>
+                  <Input 
+                    placeholder="e.g., New York, NY or Online"
+                    {...field}
+                    data-testid="input-tournament-location"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="timezone"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Timezone</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger data-testid="select-tournament-timezone">
+                      <SelectValue placeholder="Select timezone" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {timezones.map(tz => (
+                      <SelectItem key={tz} value={tz}>{tz}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="expectedParticipants"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Expected Participants</FormLabel>
+                <FormControl>
+                  <Input 
+                    type="number"
+                    placeholder="e.g., 16"
+                    {...field}
+                    onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                    data-testid="input-expected-participants"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </form>
+    </Form>
+  );
+}
