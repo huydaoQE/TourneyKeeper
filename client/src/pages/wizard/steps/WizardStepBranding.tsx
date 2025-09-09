@@ -64,16 +64,22 @@ export function WizardStepBranding() {
     }
   });
 
-  const watchedBranding = brandingForm.watch();
+  const primaryColor = brandingForm.watch("primaryColor");
+  const logoUrl = brandingForm.watch("logoUrl");
+  const bannerUrl = brandingForm.watch("bannerUrl");
+  const customCss = brandingForm.watch("customCss");
 
   useEffect(() => {
     // Always valid - branding is optional
     setValid(true);
     updateTournament({
-      ...watchedBranding,
+      primaryColor,
+      logoUrl,
+      bannerUrl,
+      customCss,
       sponsors: sponsors
     });
-  }, [watchedBranding, sponsors, updateTournament, setValid]);
+  }, [primaryColor, logoUrl, bannerUrl, customCss, sponsors, updateTournament, setValid]);
 
   const addSponsor = (data: SponsorForm) => {
     const newSponsor = { 
