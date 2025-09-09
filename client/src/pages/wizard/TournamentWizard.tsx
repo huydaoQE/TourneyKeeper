@@ -64,6 +64,11 @@ export default function TournamentWizard() {
     }
   }, [isAuthenticated, isLoading, setLocation]);
 
+  // Always start fresh when tournament creation begins
+  useEffect(() => {
+    reset();
+  }, []); // Only run once when component mounts
+
   const createTournamentMutation = useMutation({
     mutationFn: api.tournaments.create,
     onSuccess: (tournament) => {
