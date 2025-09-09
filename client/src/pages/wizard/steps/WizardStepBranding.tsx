@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Badge } from "@/components/ui/badge";
+import { ImageUpload } from "@/components/ui/image-upload";
 import { useWizardStore } from "@/lib/store";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -25,6 +26,7 @@ const brandingSchema = z.object({
   primaryColor: z.string().optional(),
   logoUrl: z.string().url().optional().or(z.literal("")),
   bannerUrl: z.string().url().optional().or(z.literal("")),
+  imageUrl: z.string().url().optional().or(z.literal("")),
   customCss: z.string().optional(),
 });
 
@@ -50,6 +52,7 @@ export function WizardStepBranding() {
       primaryColor: "#0ea5e9",
       logoUrl: "",
       bannerUrl: "",
+      imageUrl: "",
       customCss: "",
     }
   });
@@ -67,14 +70,18 @@ export function WizardStepBranding() {
   const primaryColor = brandingForm.watch("primaryColor");
   const logoUrl = brandingForm.watch("logoUrl");
   const bannerUrl = brandingForm.watch("bannerUrl");
+  const imageUrl = brandingForm.watch("imageUrl");
   const customCss = brandingForm.watch("customCss");
 
   useEffect(() => {
     // Always valid - branding is optional
     setValid(true);
-    // Note: Branding properties are not currently stored in database schema
-    // This step is for future functionality
-  }, [setValid]);
+    
+    // Update tournament data with image URL
+    if (imageUrl) {
+      updateTournament({ imageUrl });
+    }
+  }, [setValid, imageUrl, updateTournament]);
 
   const addSponsor = (data: SponsorForm) => {
     const newSponsor = { 
@@ -150,15 +157,16 @@ export function WizardStepBranding() {
 
               <FormField
                 control={brandingForm.control}
-                name="logoUrl"
+                name="imageUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Tournament Logo URL</FormLabel>
                     <FormControl>
-                      <Input 
-                        placeholder="https://example.com/logo.png"
-                        {...field}
-                        data-testid="input-logo-url"
+                      <ImageUpload
+                        label="Tournament Image"
+                        placeholder="https://example.com/tournament-image.jpg"
+                        value={field.value}
+                        onChange={field.onChange}
+                        data-testid="input-tournament-image"
                       />
                     </FormControl>
                     <FormMessage />
@@ -167,23 +175,45 @@ export function WizardStepBranding() {
               />
             </div>
 
-            <FormField
-              control={brandingForm.control}
-              name="bannerUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Banner Image URL</FormLabel>
-                  <FormControl>
-                    <Input 
-                      placeholder="https://example.com/banner.jpg"
-                      {...field}
-                      data-testid="input-banner-url"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormField
+                control={brandingForm.control}
+                name="logoUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <ImageUpload
+                        label="Tournament Logo"
+                        placeholder="https://example.com/logo.png"
+                        value={field.value}
+                        onChange={field.onChange}
+                        data-testid="input-logo-url"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={brandingForm.control}
+                name="bannerUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <ImageUpload
+                        label="Banner Image"
+                        placeholder="https://example.com/banner.jpg"
+                        value={field.value}
+                        onChange={field.onChange}
+                        data-testid="input-banner-url"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <FormField
               control={brandingForm.control}
