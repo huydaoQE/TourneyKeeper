@@ -105,9 +105,39 @@ export default function TournamentWizard() {
           };
           await createTournamentMutation.mutateAsync(completeData as any);
         }
-      } catch (error) {
-        // Error handled by mutation
-        return;
+      } catch (error: any) {
+        // Check if it's a 404 error (tournament not found)
+        if (error?.message?.includes('Tournament not found') || error?.status === 404 || error?.response?.status === 404) {
+          // Clear the invalid tournament ID and retry with creation
+          updateTournament({ id: undefined });
+          try {
+            const completeData = {
+              ...tournamentData,
+              id: undefined, // Remove the invalid ID
+              organizerId: tournamentData.organizerId || "temp-organizer-id",
+              disciplineId: tournamentData.disciplineId || "",
+              formatType: tournamentData.formatType || "PLAYOFF",
+              name: tournamentData.name || "Untitled Tournament"
+            };
+            await createTournamentMutation.mutateAsync(completeData as any);
+          } catch (retryError) {
+            // If retry also fails, show error and return
+            toast({
+              title: "Error",
+              description: "Failed to save tournament. Please try again.",
+              variant: "destructive"
+            });
+            return;
+          }
+        } else {
+          // For other errors, show error and return
+          toast({
+            title: "Error", 
+            description: "Failed to save tournament. Please try again.",
+            variant: "destructive"
+          });
+          return;
+        }
       }
     }
     
