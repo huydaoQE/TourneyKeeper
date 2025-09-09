@@ -13,7 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { Eye, EyeOff, LogIn, UserPlus, Trophy, Users, Calendar, Star } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -76,8 +76,9 @@ export default function AuthPage() {
         title: "Welcome back!",
         description: "You have been logged in successfully.",
       });
-      // Refresh page to update auth state
-      window.location.href = "/";
+      // Invalidate and refetch auth state, then navigate
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      setLocation("/");
     },
     onError: (error: any) => {
       toast({
@@ -98,8 +99,9 @@ export default function AuthPage() {
         title: "Welcome!",
         description: "Your account has been created successfully.",
       });
-      // Refresh page to update auth state
-      window.location.href = "/";
+      // Invalidate and refetch auth state, then navigate
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      setLocation("/");
     },
     onError: (error: any) => {
       toast({
