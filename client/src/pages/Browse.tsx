@@ -16,6 +16,7 @@ interface Tournament {
   description?: string;
   status: string;
   disciplineId: string;
+  formatType: string;
   location?: string;
   expectedParticipants?: number;
   startsAt?: string;
@@ -32,7 +33,7 @@ export default function Browse() {
   const searchParams = useSearch();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [formatFilter, setFormatFilter] = useState<string>("all");
 
   // Check URL parameters for initial discipline filter
   useEffect(() => {
@@ -54,10 +55,10 @@ export default function Browse() {
   const filteredTournaments = tournaments.filter(tournament => {
     const matchesSearch = tournament.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          tournament.description?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDiscipline = !selectedDiscipline || tournament.disciplineId === selectedDiscipline;
-    const matchesStatus = statusFilter === "all" || tournament.status === statusFilter;
+    const matchesDiscipline = !selectedDiscipline || selectedDiscipline === "all" || tournament.disciplineId === selectedDiscipline;
+    const matchesFormat = formatFilter === "all" || tournament.formatType === formatFilter;
     
-    return matchesSearch && matchesDiscipline && matchesStatus;
+    return matchesSearch && matchesDiscipline && matchesFormat;
   });
 
   const getStatusColor = (status: string) => {
@@ -103,7 +104,7 @@ export default function Browse() {
 
           {/* Filters */}
           <GlassCard className="mb-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input
@@ -129,22 +130,17 @@ export default function Browse() {
                 </SelectContent>
               </Select>
 
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger data-testid="select-status-filter">
-                  <SelectValue placeholder="All Status" />
+              <Select value={formatFilter} onValueChange={setFormatFilter}>
+                <SelectTrigger data-testid="select-format-filter">
+                  <SelectValue placeholder="All Formats" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="OPEN_REGISTRATION">Open</SelectItem>
-                  <SelectItem value="LIVE">Live</SelectItem>
-                  <SelectItem value="COMPLETED">Completed</SelectItem>
+                  <SelectItem value="all">All Formats</SelectItem>
+                  <SelectItem value="PLAYOFF">Playoff</SelectItem>
+                  <SelectItem value="GROUP">Group Stage</SelectItem>
+                  <SelectItem value="SWISS">Swiss System</SelectItem>
                 </SelectContent>
               </Select>
-
-              <Button variant="outline" className="w-full" data-testid="button-advanced-filters">
-                <Filter className="w-4 h-4 mr-2" />
-                More Filters
-              </Button>
             </div>
           </GlassCard>
 
