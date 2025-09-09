@@ -15,9 +15,9 @@ export function WizardStepAdditionalSetup() {
   const form = useForm<SchedulingForm>({
     resolver: zodResolver(schedulingSchema),
     defaultValues: {
-      regStart: tournamentData.regStart ? new Date(tournamentData.regStart) : undefined,
-      regEnd: tournamentData.regEnd ? new Date(tournamentData.regEnd) : undefined,
-      startsAt: tournamentData.startsAt ? new Date(tournamentData.startsAt) : undefined,
+      regStart: tournamentData.regStart ? (typeof tournamentData.regStart === 'string' ? new Date(tournamentData.regStart) : tournamentData.regStart) : undefined,
+      regEnd: tournamentData.regEnd ? (typeof tournamentData.regEnd === 'string' ? new Date(tournamentData.regEnd) : tournamentData.regEnd) : undefined,
+      startsAt: tournamentData.startsAt ? (typeof tournamentData.startsAt === 'string' ? new Date(tournamentData.startsAt) : tournamentData.startsAt) : undefined,
       visibility: tournamentData.visibility || "PUBLIC",
       registrationMode: tournamentData.registrationMode || "OPEN"
     }
