@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link, useSearch } from "wouter";
-import { Search, Filter, Calendar, MapPin, Users, Trophy } from "lucide-react";
+import { Search, Filter, Calendar, MapPin, Users, Trophy, Image as ImageIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 
@@ -14,6 +14,7 @@ interface Tournament {
   name: string;
   slogan?: string;
   description?: string;
+  imageUrl?: string;
   status: string;
   disciplineId: string;
   formatType: string;
@@ -230,6 +231,31 @@ function TournamentGrid({ tournaments, disciplines }: TournamentGridProps) {
             neonGlow={tournament.status === 'LIVE' ? 'red' : 'blue'}
             data-testid={`card-tournament-${tournament.id}`}
           >
+            {/* Tournament Image */}
+            {tournament.imageUrl ? (
+              <div className="w-full h-48 mb-4 rounded-lg overflow-hidden bg-muted/20">
+                <img 
+                  src={tournament.imageUrl} 
+                  alt={tournament.name}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    // Show fallback if image fails to load
+                    const target = e.target as HTMLImageElement;
+                    target.style.display = 'none';
+                    const fallback = target.nextElementSibling as HTMLElement;
+                    if (fallback) fallback.style.display = 'flex';
+                  }}
+                />
+                <div className="w-full h-full hidden items-center justify-center bg-muted/20">
+                  <ImageIcon className="w-12 h-12 text-muted-foreground" />
+                </div>
+              </div>
+            ) : (
+              <div className="w-full h-48 mb-4 rounded-lg bg-muted/20 flex items-center justify-center">
+                <ImageIcon className="w-12 h-12 text-muted-foreground" />
+              </div>
+            )}
+
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-2">
                 {tournament.status === 'LIVE' && (
