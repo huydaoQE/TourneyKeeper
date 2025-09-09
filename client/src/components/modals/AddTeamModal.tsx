@@ -11,7 +11,7 @@ import { Users, Trophy, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { teamCreationSchema, type TeamCreationForm } from "@/lib/validations";
-import type { Team } from "@shared/schema";
+import type { Team, Participant } from "@shared/schema";
 
 interface AddTeamModalProps {
   tournamentId: string;
@@ -26,7 +26,7 @@ export function AddTeamModal({ tournamentId, onClose }: AddTeamModalProps) {
     queryKey: ["/api/v1/teams"]
   });
 
-  const { data: participants = [] } = useQuery({
+  const { data: participants = [] } = useQuery<Participant[]>({
     queryKey: ["/api/v1/tournaments", tournamentId, "participants"],
     enabled: !!tournamentId
   });
@@ -84,7 +84,7 @@ export function AddTeamModal({ tournamentId, onClose }: AddTeamModalProps) {
   });
 
   const availableTeams = teams.filter(team => 
-    !participants.some((p: any) => p.teamId === team.id)
+    !participants.some((p: Participant) => p.teamId === team.id)
   );
 
   const handleCreateTeam = (data: TeamCreationForm) => {
@@ -209,7 +209,7 @@ export function AddTeamModal({ tournamentId, onClose }: AddTeamModalProps) {
                 >
                   <div className="flex items-center space-x-3">
                     <Avatar className="w-10 h-10">
-                      <AvatarImage src={team.logoUrl} alt={team.name} />
+                      <AvatarImage src={team.logoUrl || undefined} alt={team.name} />
                       <AvatarFallback>
                         {team.tag || team.name.charAt(0)}
                       </AvatarFallback>
