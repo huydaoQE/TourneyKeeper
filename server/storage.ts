@@ -97,11 +97,28 @@ export class MemStorage implements IStorage {
   private seedData() {
     // Create sample disciplines
     const disciplines = [
+      // Sports
       { id: "disc_football", category: "SPORT" as const, name: "Football", createdAt: new Date() },
       { id: "disc_basketball", category: "SPORT" as const, name: "Basketball", createdAt: new Date() },
+      { id: "disc_volleyball", category: "SPORT" as const, name: "Volleyball", createdAt: new Date() },
+      { id: "disc_tennis", category: "SPORT" as const, name: "Tennis", createdAt: new Date() },
+      { id: "disc_badminton", category: "SPORT" as const, name: "Badminton", createdAt: new Date() },
+      { id: "disc_cricket", category: "SPORT" as const, name: "Cricket", createdAt: new Date() },
+      { id: "disc_rugby", category: "SPORT" as const, name: "Rugby", createdAt: new Date() },
+      { id: "disc_baseball", category: "SPORT" as const, name: "Baseball", createdAt: new Date() },
       { id: "disc_pickleball", category: "SPORT" as const, name: "Pickleball", createdAt: new Date() },
+      { id: "disc_golf", category: "SPORT" as const, name: "Golf", createdAt: new Date() },
+      // Esports
       { id: "disc_dota", category: "ESPORT" as const, name: "Dota 2", createdAt: new Date() },
       { id: "disc_lol", category: "ESPORT" as const, name: "League of Legends", createdAt: new Date() },
+      { id: "disc_csgo", category: "ESPORT" as const, name: "Counter-Strike 2", createdAt: new Date() },
+      { id: "disc_valorant", category: "ESPORT" as const, name: "Valorant", createdAt: new Date() },
+      { id: "disc_overwatch", category: "ESPORT" as const, name: "Overwatch 2", createdAt: new Date() },
+      { id: "disc_fifa", category: "ESPORT" as const, name: "FIFA", createdAt: new Date() },
+      { id: "disc_rocket_league", category: "ESPORT" as const, name: "Rocket League", createdAt: new Date() },
+      { id: "disc_pubg", category: "ESPORT" as const, name: "PUBG", createdAt: new Date() },
+      { id: "disc_fortnite", category: "ESPORT" as const, name: "Fortnite", createdAt: new Date() },
+      { id: "disc_apex", category: "ESPORT" as const, name: "Apex Legends", createdAt: new Date() },
     ];
 
     disciplines.forEach(d => this.disciplines.set(d.id, d));

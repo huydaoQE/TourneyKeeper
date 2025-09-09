@@ -16,9 +16,9 @@ export function WizardStepGeneral() {
     defaultValues: {
       name: tournamentData.name || "",
       slogan: tournamentData.slogan || "",
-      description: tournamentData.description || "",
+      description: tournamentData.description || "Join us for an exciting tournament where skill meets passion! Compete with the best players, showcase your abilities, and fight for glory. Prizes and recognition await the champions. May the best team win!",
       location: tournamentData.location || "",
-      timezone: tournamentData.timezone || "UTC",
+      timezone: tournamentData.timezone || "UTC+0",
       expectedParticipants: tournamentData.expectedParticipants || null
     }
   });
@@ -47,9 +47,9 @@ export function WizardStepGeneral() {
   }, [watchedValues.name, watchedValues.slogan, watchedValues.description, watchedValues.location, watchedValues.timezone, watchedValues.expectedParticipants, updateTournament]);
 
   const timezones = [
-    "UTC", "America/New_York", "America/Los_Angeles", "America/Chicago",
-    "Europe/London", "Europe/Paris", "Europe/Berlin", "Asia/Tokyo",
-    "Asia/Shanghai", "Australia/Sydney"
+    "UTC+0", "UTC+1", "UTC+2", "UTC+3", "UTC+4", "UTC+5", "UTC+6", "UTC+7", 
+    "UTC+8", "UTC+9", "UTC+10", "UTC+11", "UTC+12", 
+    "UTC-1", "UTC-2", "UTC-3", "UTC-4", "UTC-5", "UTC-6", "UTC-7", "UTC-8", "UTC-9", "UTC-10", "UTC-11"
   ];
 
   return (

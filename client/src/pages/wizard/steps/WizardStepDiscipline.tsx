@@ -30,9 +30,24 @@ export function WizardStepDiscipline() {
     const images = {
       'Football': 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=300&h=200&fit=crop',
       'Basketball': 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=300&h=200&fit=crop',
+      'Volleyball': 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=300&h=200&fit=crop',
+      'Tennis': 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=300&h=200&fit=crop',
+      'Badminton': 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=300&h=200&fit=crop',
+      'Cricket': 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=300&h=200&fit=crop',
+      'Rugby': 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=300&h=200&fit=crop',
+      'Baseball': 'https://images.unsplash.com/photo-1566577739112-5180d4bf9390?w=300&h=200&fit=crop',
       'Pickleball': 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=300&h=200&fit=crop',
+      'Golf': 'https://images.unsplash.com/photo-1535131749006-b7f58c99034b?w=300&h=200&fit=crop',
       'Dota 2': 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=300&h=200&fit=crop',
-      'League of Legends': 'https://images.unsplash.com/photo-1560419015-7c427e8ae5ba?w=300&h=200&fit=crop'
+      'League of Legends': 'https://images.unsplash.com/photo-1560419015-7c427e8ae5ba?w=300&h=200&fit=crop',
+      'Counter-Strike 2': 'https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=300&h=200&fit=crop',
+      'Valorant': 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=300&h=200&fit=crop',
+      'Overwatch 2': 'https://images.unsplash.com/photo-1560419015-7c427e8ae5ba?w=300&h=200&fit=crop',
+      'FIFA': 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=300&h=200&fit=crop',
+      'Rocket League': 'https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=300&h=200&fit=crop',
+      'PUBG': 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=300&h=200&fit=crop',
+      'Fortnite': 'https://images.unsplash.com/photo-1560419015-7c427e8ae5ba?w=300&h=200&fit=crop',
+      'Apex Legends': 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=300&h=200&fit=crop'
     };
     return images[name as keyof typeof images] || 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=300&h=200&fit=crop';
   };
@@ -77,9 +92,6 @@ export function WizardStepDiscipline() {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                    <div className="absolute bottom-4 left-4">
-                      <Trophy className="w-8 h-8 text-white mb-2" />
-                    </div>
                   </div>
                   <div className="p-4">
                     <h4 className="font-display font-bold text-lg mb-1">
@@ -125,9 +137,6 @@ export function WizardStepDiscipline() {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                    <div className="absolute bottom-4 left-4">
-                      <Gamepad2 className="w-8 h-8 text-white mb-2" />
-                    </div>
                   </div>
                   <div className="p-4">
                     <h4 className="font-display font-bold text-lg mb-1">
