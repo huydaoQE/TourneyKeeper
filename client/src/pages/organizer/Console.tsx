@@ -231,7 +231,7 @@ export default function Console() {
 
           {/* Main Console Tabs */}
           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as any)}>
-            <TabsList className="grid w-full grid-cols-7 mb-8">
+            <TabsList className="grid w-full grid-cols-7 mb-8 h-auto">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
