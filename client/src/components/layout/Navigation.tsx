@@ -43,8 +43,12 @@ export function Navigation() {
   });
 
   const handleCreateTournament = () => {
-    // This will trigger authentication check in TournamentWizard
-    window.location.href = '/wizard';
+    // Check if user is authenticated before allowing tournament creation
+    if (isAuthenticated) {
+      window.location.href = '/wizard';
+    } else {
+      window.location.href = '/auth';
+    }
   };
 
   const handleSignOut = () => {
