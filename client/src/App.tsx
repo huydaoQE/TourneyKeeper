@@ -11,6 +11,9 @@ import TournamentDetail from "@/pages/TournamentDetail";
 import TournamentWizard from "@/pages/wizard/TournamentWizard";
 import Console from "@/pages/organizer/Console";
 import AuthPage from "@/pages/auth-page";
+import HowItWorks from "@/pages/HowItWorks";
+import Pricing from "@/pages/Pricing";
+import Support from "@/pages/Support";
 
 function Router() {
   return (
@@ -24,6 +27,9 @@ function Router() {
         <Route path="/create" component={TournamentWizard} />
         <Route path="/wizard" component={TournamentWizard} />
         <Route path="/organizer/console/:id?" component={Console} />
+        <Route path="/how-it-works" component={HowItWorks} />
+        <Route path="/pricing" component={Pricing} />
+        <Route path="/support" component={Support} />
         <Route component={NotFound} />
       </Switch>
     </div>
