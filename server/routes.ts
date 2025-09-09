@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated } from "./auth";
 import { z } from "zod";
 import { 
   insertTournamentSchema, 
@@ -10,24 +10,14 @@ import {
   insertScoreEventSchema,
   insertLandingPageSchema,
   insertTeamSchema,
-  insertSponsorSchema 
+  insertSponsorSchema,
+  loginUserSchema,
+  registerUserSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  await setupAuth(app);
-
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
-  });
+  setupAuth(app);
   // GET /api/v1/disciplines - List all disciplines
   app.get("/api/v1/disciplines", async (req, res) => {
     try {
@@ -72,7 +62,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Use the authenticated user's ID as the organizer
       const tournamentData = {
         ...validatedData,
-        organizerId: req.user.claims.sub
+        organizerId: req.user.id
       };
       const tournament = await storage.createTournament(tournamentData);
       res.status(201).json(tournament);
