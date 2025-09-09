@@ -2,13 +2,16 @@ import { Navigation } from "@/components/layout/Navigation";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useWizardStore } from "@/lib/store";
 import { useLocation } from "wouter";
-import { ArrowLeft, ArrowRight, Save, Trophy, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowRight, Save, Trophy, Rocket, LogIn } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useState, useEffect } from "react";
 import { WizardStepGeneral } from "./steps/WizardStepGeneral";
 import { WizardStepDiscipline } from "./steps/WizardStepDiscipline";
 import { WizardStepFormat } from "./steps/WizardStepFormat";
@@ -51,6 +54,23 @@ export default function TournamentWizard() {
   
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { isAuthenticated, isLoading } = useAuth();
+  const [showAuthDialog, setShowAuthDialog] = useState(false);
+
+  // Check authentication when component loads
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      setShowAuthDialog(true);
+    }
+  }, [isAuthenticated, isLoading]);
+
+  const handleLogin = () => {
+    window.location.href = '/api/login';
+  };
+
+  const handleBackToHome = () => {
+    setLocation('/');
+  };
 
   const createTournamentMutation = useMutation({
     mutationFn: api.tournaments.create,
@@ -314,6 +334,39 @@ export default function TournamentWizard() {
           </div>
         </div>
       </div>
+
+      {/* Authentication Dialog */}
+      <Dialog open={showAuthDialog} onOpenChange={setShowAuthDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <LogIn className="w-5 h-5" />
+              Authentication Required
+            </DialogTitle>
+            <DialogDescription>
+              You need to be signed in to create tournaments. Please log in to continue with your tournament creation.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 mt-4">
+            <Button 
+              onClick={handleLogin}
+              className="w-full"
+              data-testid="button-auth-dialog-login"
+            >
+              <LogIn className="w-4 h-4 mr-2" />
+              Sign In with Replit
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={handleBackToHome}
+              className="w-full"
+              data-testid="button-auth-dialog-back"
+            >
+              Back to Home
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

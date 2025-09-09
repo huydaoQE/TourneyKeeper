@@ -1,14 +1,12 @@
 import { Link, useLocation } from "wouter";
-import { Trophy, Menu, X, LogOut, User } from "lucide-react";
+import { Trophy, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/hooks/useAuth";
 
 export function Navigation() {
   const [location] = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { isAuthenticated, user } = useAuth();
 
   const navItems = [
     { href: "/tournaments", label: "Browse" },
@@ -17,12 +15,9 @@ export function Navigation() {
     { href: "/support", label: "Support" },
   ];
 
-  const handleLogin = () => {
-    window.location.href = '/api/login';
-  };
-
-  const handleLogout = () => {
-    window.location.href = '/api/logout';
+  const handleCreateTournament = () => {
+    // This will trigger authentication check in TournamentWizard
+    window.location.href = '/wizard';
   };
 
   return (
@@ -53,49 +48,13 @@ export function Navigation() {
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center space-x-4">
-            {isAuthenticated ? (
-              <>
-                <div className="flex items-center space-x-2 text-muted-foreground">
-                  <User className="w-4 h-4" />
-                  <span className="text-sm">{user?.firstName || 'User'}</span>
-                </div>
-                <Link href="/wizard">
-                  <Button 
-                    className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-primary-foreground font-semibold neon-glow"
-                    data-testid="button-create-tournament"
-                  >
-                    Create Tournament
-                  </Button>
-                </Link>
-                <Button 
-                  variant="ghost" 
-                  className="text-muted-foreground hover:text-primary" 
-                  onClick={handleLogout}
-                  data-testid="button-logout"
-                >
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Logout
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button 
-                  variant="ghost" 
-                  className="text-muted-foreground hover:text-primary" 
-                  onClick={handleLogin}
-                  data-testid="button-login"
-                >
-                  Login
-                </Button>
-                <Button 
-                  className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-primary-foreground font-semibold neon-glow"
-                  onClick={handleLogin}
-                  data-testid="button-get-started"
-                >
-                  Get Started
-                </Button>
-              </>
-            )}
+            <Button 
+              className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-primary-foreground font-semibold neon-glow"
+              onClick={handleCreateTournament}
+              data-testid="button-create-tournament"
+            >
+              Create Tournament
+            </Button>
           </div>
 
           {/* Mobile Menu Button */}
@@ -130,59 +89,16 @@ export function Navigation() {
                 </Link>
               ))}
               <div className="flex flex-col space-y-2 pt-4 border-t border-border">
-                {isAuthenticated ? (
-                  <>
-                    <div className="flex items-center space-x-2 text-muted-foreground px-3 py-2">
-                      <User className="w-4 h-4" />
-                      <span className="text-sm">{user?.firstName || 'User'}</span>
-                    </div>
-                    <Link href="/wizard">
-                      <Button 
-                        className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-primary-foreground font-semibold"
-                        onClick={() => setIsMenuOpen(false)}
-                        data-testid="button-mobile-create-tournament"
-                      >
-                        Create Tournament
-                      </Button>
-                    </Link>
-                    <Button 
-                      variant="ghost" 
-                      className="justify-start text-muted-foreground hover:text-primary" 
-                      onClick={() => {
-                        handleLogout();
-                        setIsMenuOpen(false);
-                      }}
-                      data-testid="button-mobile-logout"
-                    >
-                      <LogOut className="w-4 h-4 mr-2" />
-                      Logout
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button 
-                      variant="ghost" 
-                      className="justify-start text-muted-foreground hover:text-primary" 
-                      onClick={() => {
-                        handleLogin();
-                        setIsMenuOpen(false);
-                      }}
-                      data-testid="button-mobile-login"
-                    >
-                      Login
-                    </Button>
-                    <Button 
-                      className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-primary-foreground font-semibold"
-                      onClick={() => {
-                        handleLogin();
-                        setIsMenuOpen(false);
-                      }}
-                      data-testid="button-mobile-get-started"
-                    >
-                      Get Started
-                    </Button>
-                  </>
-                )}
+                <Button 
+                  className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-primary-foreground font-semibold"
+                  onClick={() => {
+                    handleCreateTournament();
+                    setIsMenuOpen(false);
+                  }}
+                  data-testid="button-mobile-create-tournament"
+                >
+                  Create Tournament
+                </Button>
               </div>
             </div>
           </div>
