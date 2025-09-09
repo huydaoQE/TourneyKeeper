@@ -10,6 +10,7 @@ import Browse from "@/pages/Browse";
 import TournamentDetail from "@/pages/TournamentDetail";
 import TournamentWizard from "@/pages/wizard/TournamentWizard";
 import Console from "@/pages/organizer/Console";
+import AuthPage from "@/pages/auth-page";
 
 function Router() {
   return (
@@ -17,6 +18,7 @@ function Router() {
       <Navigation />
       <Switch>
         <Route path="/" component={Home} />
+        <Route path="/auth" component={AuthPage} />
         <Route path="/tournaments" component={Browse} />
         <Route path="/tournaments/:id" component={TournamentDetail} />
         <Route path="/create" component={TournamentWizard} />
