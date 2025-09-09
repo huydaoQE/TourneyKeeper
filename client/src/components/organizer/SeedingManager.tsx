@@ -6,6 +6,7 @@ import { GlassCard } from '@/components/ui/glass-card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { useToast } from '@/hooks/use-toast';
 import { 
@@ -15,7 +16,8 @@ import {
   ArrowDown, 
   Shuffle, 
   Save, 
-  RotateCcw 
+  RotateCcw,
+  Plus 
 } from 'lucide-react';
 
 interface Participant {
@@ -34,22 +36,31 @@ interface Team {
   logoUrl?: string;
 }
 
+interface Tournament {
+  id: string;
+  format: string;
+  name: string;
+  organizerId: string;
+}
+
 export function SeedingManager() {
   const { tournamentId } = useParams() as { tournamentId: string };
   const { toast } = useToast();
   const [localParticipants, setLocalParticipants] = useState<Participant[]>([]);
   const [isDirty, setIsDirty] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
 
-  const { data: participants = [], isLoading } = useQuery({
+  const { data: participants = [], isLoading } = useQuery<Participant[]>({
     queryKey: ['/api/v1/tournaments', tournamentId, 'participants'],
     enabled: !!tournamentId,
   });
 
-  const { data: teams = [] } = useQuery({
+  const { data: teams = [] } = useQuery<Team[]>({
     queryKey: ['/api/v1/teams'],
   });
 
-  const { data: tournament } = useQuery({
+  const { data: tournament } = useQuery<Tournament>({
     queryKey: ['/api/v1/tournaments', tournamentId],
     enabled: !!tournamentId,
   });
@@ -139,6 +150,28 @@ export function SeedingManager() {
     setIsDirty(false);
   };
 
+  const handleAddToSlot = (slotIndex: number) => {
+    setSelectedSlot(slotIndex);
+    setShowAddModal(true);
+  };
+
+  const handleSelectParticipant = (participantId: string) => {
+    if (selectedSlot === null) return;
+    
+    // Move participant to the selected slot
+    const participantIndex = localParticipants.findIndex(p => p.id === participantId);
+    if (participantIndex === -1) return;
+
+    const newParticipants = [...localParticipants];
+    const [participant] = newParticipants.splice(participantIndex, 1);
+    newParticipants.splice(selectedSlot, 0, participant);
+    
+    setLocalParticipants(newParticipants);
+    setIsDirty(true);
+    setShowAddModal(false);
+    setSelectedSlot(null);
+  };
+
   if (isLoading) {
     return (
       <GlassCard className="p-6">
@@ -150,21 +183,10 @@ export function SeedingManager() {
     );
   }
 
-  if (participants.length === 0) {
-    return (
-      <GlassCard className="p-6">
-        <div className="text-center py-16">
-          <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="font-display font-bold text-xl mb-2">No Participants to Seed</h3>
-          <p className="text-muted-foreground">
-            Add participants to your tournament before setting up seeding.
-          </p>
-        </div>
-      </GlassCard>
-    );
-  }
+  // Always show bracket/table view, even with no participants
 
   const approvedParticipants = localParticipants.filter(p => p.approvedAt);
+  const availableParticipants = localParticipants.filter(p => p.approvedAt);
   const isPlayoffOrSwiss = tournament?.format === 'playoff' || tournament?.format === 'swiss';
 
   // Render different views based on tournament format
@@ -253,8 +275,17 @@ export function SeedingManager() {
                           </Draggable>
                         ) : (
                           <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                            <div className="text-lg font-bold mb-1">#{slotIndex + 1}</div>
-                            <div className="text-xs text-center">Drop team here</div>
+                            <div className="text-lg font-bold mb-2">#{slotIndex + 1}</div>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleAddToSlot(slotIndex)}
+                              className="text-xs"
+                              data-testid={`add-to-bracket-slot-${slotIndex}`}
+                            >
+                              <Plus className="w-3 h-3 mr-1" />
+                              Add Team
+                            </Button>
                           </div>
                         )}
                         {provided.placeholder}
@@ -379,8 +410,17 @@ export function SeedingManager() {
                                 )}
                               </Draggable>
                             ) : (
-                              <div className="flex items-center text-muted-foreground p-2 border-2 border-dashed rounded">
-                                <div className="text-sm">Drop team in position {slotIndex + 1}</div>
+                              <div className="flex items-center justify-center text-muted-foreground p-2 border-2 border-dashed rounded">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleAddToSlot(slotIndex)}
+                                  className="text-xs"
+                                  data-testid={`add-to-table-slot-${slotIndex}`}
+                                >
+                                  <Plus className="w-3 h-3 mr-1" />
+                                  Add Team
+                                </Button>
                               </div>
                             )}
                           </td>
@@ -523,6 +563,57 @@ export function SeedingManager() {
           </Droppable>
         </DragDropContext>
       </GlassCard>
+
+      {/* Add Participant Modal */}
+      <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Add Team to Position #{selectedSlot !== null ? selectedSlot + 1 : ''}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-3">
+            {availableParticipants.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p>No available teams to add.</p>
+                <p className="text-sm">All teams are already positioned.</p>
+              </div>
+            ) : (
+              availableParticipants.map((participant) => {
+                const team = getTeamById(participant.teamId);
+                return (
+                  <div
+                    key={participant.id}
+                    className="flex items-center p-3 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+                    onClick={() => handleSelectParticipant(participant.id)}
+                    data-testid={`select-participant-${participant.id}`}
+                  >
+                    <Avatar className="w-10 h-10 mr-3">
+                      <AvatarImage src={team?.logoUrl || undefined} alt={team?.name} />
+                      <AvatarFallback>
+                        {team?.tag || team?.name?.charAt(0) || 'T'}
+                      </AvatarFallback>
+                    </Avatar>
+                    
+                    <div className="flex-1">
+                      <div className="font-semibold">{team?.name || 'Unknown Team'}</div>
+                      {team?.tag && (
+                        <div className="text-sm text-primary">{team.tag}</div>
+                      )}
+                    </div>
+                    
+                    <Badge variant="outline" className="text-green-600 border-green-600">
+                      Approved
+                    </Badge>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
