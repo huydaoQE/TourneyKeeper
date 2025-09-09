@@ -189,18 +189,6 @@ export function SeedingManager() {
   const approvedParticipants = localParticipants;
   const availableParticipants = localParticipants;
   const isPlayoffOrSwiss = tournament?.formatType === 'PLAYOFF' || tournament?.formatType === 'SWISS';
-  
-  // Ensure tournament data is loaded before proceeding
-  if (!tournament) {
-    return (
-      <GlassCard className="p-6">
-        <div className="text-center py-16">
-          <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading tournament data...</p>
-        </div>
-      </GlassCard>
-    );
-  }
 
   // Render different views based on tournament format
   const renderBranchView = () => {
