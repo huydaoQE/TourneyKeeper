@@ -49,6 +49,7 @@ export const tournaments = pgTable("tournaments", {
   name: text("name").notNull(),
   slogan: text("slogan"),
   description: text("description"),
+  imageUrl: text("image_url"),
   visibility: visibilityEnum("visibility").default("PUBLIC").notNull(),
   registrationMode: registrationModeEnum("registration_mode").default("OPEN").notNull(),
   expectedParticipants: integer("expected_participants"),
