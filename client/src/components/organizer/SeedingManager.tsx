@@ -1,126 +1,137 @@
-import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
-import { GlassCard } from "@/components/ui/glass-card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { useParams } from 'wouter';
+import { queryClient, apiRequest } from '@/lib/queryClient';
+import { GlassCard } from '@/components/ui/glass-card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
+import { useToast } from '@/hooks/use-toast';
 import { 
-  Shuffle, 
+  Users, 
   Trophy, 
-  GripVertical, 
-  RotateCcw, 
-  Save,
-  Users,
-  Hash
-} from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
-import type { Participant, Team, Tournament } from "@shared/schema";
+  ArrowUp, 
+  ArrowDown, 
+  Shuffle, 
+  Save, 
+  RotateCcw 
+} from 'lucide-react';
 
-interface SeedingManagerProps {
+interface Participant {
+  id: string;
   tournamentId: string;
+  teamId: string;
+  seed: number | null;
+  approvedAt: Date | null;
+  divisionId: string | null;
 }
 
-export function SeedingManager({ tournamentId }: SeedingManagerProps) {
+interface Team {
+  id: string;
+  name: string;
+  tag: string;
+  logoUrl?: string;
+}
+
+export function SeedingManager() {
+  const { tournamentId } = useParams() as { tournamentId: string };
   const { toast } = useToast();
-  const [isDirty, setIsDirty] = useState(false);
   const [localParticipants, setLocalParticipants] = useState<Participant[]>([]);
+  const [isDirty, setIsDirty] = useState(false);
 
-  const { data: tournament } = useQuery<Tournament>({
-    queryKey: ["/api/v1/tournaments", tournamentId],
-    enabled: !!tournamentId
-  });
-
-  const { data: participants = [], isLoading } = useQuery<Participant[]>({
-    queryKey: ["/api/v1/tournaments", tournamentId, "participants"],
+  const { data: participants = [], isLoading } = useQuery({
+    queryKey: ['/api/v1/tournaments', tournamentId, 'participants'],
     enabled: !!tournamentId,
-    onSuccess: (data) => {
-      if (!isDirty) {
-        setLocalParticipants([...data].sort((a, b) => (a.seed || 999) - (b.seed || 999)));
-      }
+  });
+
+  const { data: teams = [] } = useQuery({
+    queryKey: ['/api/v1/teams'],
+  });
+
+  const { data: tournament } = useQuery({
+    queryKey: ['/api/v1/tournaments', tournamentId],
+    enabled: !!tournamentId,
+  });
+
+  useEffect(() => {
+    if (participants.length > 0) {
+      setLocalParticipants([...participants].sort((a, b) => (a.seed || 999) - (b.seed || 999)));
     }
-  });
+  }, [participants]);
 
-  const { data: teams = [] } = useQuery<Team[]>({
-    queryKey: ["/api/v1/teams"]
-  });
+  const getTeamById = (teamId: string): Team | undefined => {
+    return teams.find((team: Team) => team.id === teamId);
+  };
 
-  const saveSeeding = useMutation({
-    mutationFn: async (seededParticipants: Participant[]) => {
-      // Update each participant with their new seed
-      const updates = seededParticipants.map((participant, index) => 
-        fetch(`/api/v1/participants/${participant.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ seed: index + 1 })
-        })
-      );
-      await Promise.all(updates);
+  const seedMutation = useMutation({
+    mutationFn: async (seedingData: { participantIds: string[] }) => {
+      return apiRequest('POST', `/api/v1/tournaments/${tournamentId}/seed`, seedingData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ 
-        queryKey: ["/api/v1/tournaments", tournamentId, "participants"] 
+      toast({
+        title: "Seeding updated",
+        description: "Tournament seeding has been saved successfully.",
       });
       setIsDirty(false);
-      toast({
-        title: "Seeding Saved",
-        description: "Tournament seeding has been updated."
+      queryClient.invalidateQueries({
+        queryKey: ['/api/v1/tournaments', tournamentId, 'participants']
       });
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Error",
-        description: "Failed to save seeding changes.",
-        variant: "destructive"
+        description: error.message || "Failed to update seeding",
+        variant: "destructive",
       });
-    }
-  });
-
-  const generateBracket = useMutation({
-    mutationFn: async () => {
-      const response = await fetch(`/api/v1/tournaments/${tournamentId}/seed`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ method: 'auto' })
-      });
-      return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ 
-        queryKey: ["/api/v1/tournaments", tournamentId] 
-      });
-      toast({
-        title: "Bracket Generated",
-        description: "Tournament bracket has been generated."
-      });
-    }
   });
-
-  const getTeamById = (teamId: string) => {
-    return teams.find(team => team.id === teamId);
-  };
-
-  const handleRandomSeeding = () => {
-    const shuffled = [...localParticipants].sort(() => Math.random() - 0.5);
-    setLocalParticipants(shuffled);
-    setIsDirty(true);
-  };
 
   const handleDragEnd = (result: any) => {
     if (!result.destination) return;
 
-    const items = Array.from(localParticipants);
-    const [reorderedItem] = items.splice(result.source.index, 1);
-    items.splice(result.destination.index, 0, reorderedItem);
+    const newParticipants = Array.from(localParticipants);
+    const [reorderedItem] = newParticipants.splice(result.source.index, 1);
+    newParticipants.splice(result.destination.index, 0, reorderedItem);
 
-    setLocalParticipants(items);
+    setLocalParticipants(newParticipants);
+    setIsDirty(true);
+  };
+
+  const handleSlotDrop = (slotIndex: number, participantId: string) => {
+    const participantIndex = localParticipants.findIndex(p => p.id === participantId);
+    if (participantIndex === -1) return;
+
+    const newParticipants = [...localParticipants];
+    const [participant] = newParticipants.splice(participantIndex, 1);
+    newParticipants.splice(slotIndex, 0, participant);
+    
+    setLocalParticipants(newParticipants);
+    setIsDirty(true);
+  };
+
+  const handleRandomAssign = () => {
+    const approvedParticipants = localParticipants.filter(p => p.approvedAt);
+    const shuffled = [...approvedParticipants].sort(() => Math.random() - 0.5);
+    const newOrder = [...localParticipants];
+    
+    shuffled.forEach((participant, index) => {
+      const currentIndex = newOrder.findIndex(p => p.id === participant.id);
+      if (currentIndex !== -1) {
+        newOrder.splice(currentIndex, 1);
+        newOrder.splice(index, 0, participant);
+      }
+    });
+    
+    setLocalParticipants(newOrder);
     setIsDirty(true);
   };
 
   const handleSave = () => {
-    saveSeeding.mutate(localParticipants);
+    const approvedParticipants = localParticipants.filter(p => p.approvedAt);
+    seedMutation.mutate({
+      participantIds: approvedParticipants.map(p => p.id)
+    });
   };
 
   const handleReset = () => {
@@ -154,342 +165,363 @@ export function SeedingManager({ tournamentId }: SeedingManagerProps) {
   }
 
   const approvedParticipants = localParticipants.filter(p => p.approvedAt);
+  const isPlayoffOrSwiss = tournament?.format === 'playoff' || tournament?.format === 'swiss';
 
   // Render different views based on tournament format
-  const renderBranchView = () => (
-    <GlassCard className="p-6">
-      <h4 className="font-display font-semibold text-lg mb-4 flex items-center">
-        <Trophy className="w-5 h-5 mr-2" />
-        Tournament Bracket Preview
-      </h4>
-      
-      <div className="space-y-4">
-        {/* First Round Matchups */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {approvedParticipants.reduce((pairs: Participant[][], current, index) => {
-            if (index % 2 === 0) {
-              const opponent = approvedParticipants[index + 1];
-              if (opponent) {
-                pairs.push([current, opponent]);
-              } else {
-                pairs.push([current]); // Bye
-              }
-            }
-            return pairs;
-          }, []).map((pair, matchIndex) => {
-            const [participant1, participant2] = pair;
-            const team1 = getTeamById(participant1.teamId);
-            const team2 = participant2 ? getTeamById(participant2.teamId) : null;
-            
-            return (
-              <div key={matchIndex} className="border rounded-lg p-4 bg-muted/20">
-                <div className="text-center mb-3">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Match {matchIndex + 1}
-                  </span>
-                </div>
-                
-                <div className="space-y-2">
-                  <div className="flex items-center p-2 rounded bg-background border">
-                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-xs font-bold mr-3">
-                      {localParticipants.indexOf(participant1) + 1}
-                    </div>
-                    <Avatar className="w-8 h-8 mr-3">
-                      <AvatarImage src={team1?.logoUrl} alt={team1?.name} />
-                      <AvatarFallback className="text-xs">
-                        {team1?.tag || team1?.name?.charAt(0) || 'T'}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="font-medium text-sm">{team1?.name || 'Unknown Team'}</span>
-                  </div>
-                  
-                  <div className="text-center text-muted-foreground text-xs">vs</div>
-                  
-                  <div className={`flex items-center p-2 rounded border ${participant2 ? 'bg-background' : 'bg-muted/50'}`}>
-                    {participant2 ? (
-                      <>
-                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-xs font-bold mr-3">
-                          {localParticipants.indexOf(participant2) + 1}
-                        </div>
-                        <Avatar className="w-8 h-8 mr-3">
-                          <AvatarImage src={team2?.logoUrl} alt={team2?.name} />
-                          <AvatarFallback className="text-xs">
-                            {team2?.tag || team2?.name?.charAt(0) || 'T'}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="font-medium text-sm">{team2?.name || 'Unknown Team'}</span>
-                      </>
-                    ) : (
-                      <span className="text-sm text-muted-foreground italic ml-3">Bye (Advances automatically)</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+  const renderBranchView = () => {
+    const totalSlots = Math.max(8, Math.pow(2, Math.ceil(Math.log2(approvedParticipants.length))));
+    const slots = Array.from({ length: totalSlots }, (_, i) => localParticipants[i] || null);
+
+    return (
+      <GlassCard className="p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h4 className="font-display font-semibold text-lg flex items-center">
+            <Trophy className="w-5 h-5 mr-2" />
+            Interactive Tournament Bracket
+          </h4>
+          <Button
+            onClick={handleRandomAssign}
+            variant="outline"
+            size="sm"
+            data-testid="button-random-assign-bracket"
+          >
+            <Shuffle className="w-4 h-4 mr-2" />
+            Random Fill
+          </Button>
         </div>
         
-        {approvedParticipants.length > 2 && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {slots.map((participant, slotIndex) => {
+              const team = participant ? getTeamById(participant.teamId) : null;
+              const isApproved = participant ? !!participant.approvedAt : false;
+              
+              return (
+                <DragDropContext
+                  key={slotIndex}
+                  onDragEnd={(result) => {
+                    if (result.destination && result.source.droppableId === 'slot' && result.destination.droppableId === 'slot') {
+                      handleSlotDrop(slotIndex, result.draggableId);
+                    }
+                  }}
+                >
+                  <Droppable droppableId="slot">
+                    {(provided, snapshot) => (
+                      <div
+                        {...provided.droppableProps}
+                        ref={provided.innerRef}
+                        className={`min-h-[80px] p-3 border-2 border-dashed rounded-lg transition-all ${
+                          snapshot.isDraggingOver
+                            ? 'border-primary bg-primary/10'
+                            : participant
+                            ? 'border-solid border-border bg-card'
+                            : 'border-muted bg-muted/20'
+                        }`}
+                        data-testid={`bracket-slot-${slotIndex}`}
+                      >
+                        {participant ? (
+                          <Draggable draggableId={participant.id} index={0} isDragDisabled={!isApproved}>
+                            {(provided, snapshot) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                {...provided.dragHandleProps}
+                                className={`flex items-center space-x-3 ${
+                                  snapshot.isDragging ? 'opacity-50' : ''
+                                } ${!isApproved ? 'opacity-60' : ''}`}
+                              >
+                                <div className="flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-xs font-bold">
+                                  {slotIndex + 1}
+                                </div>
+                                <Avatar className="w-8 h-8">
+                                  <AvatarImage src={team?.logoUrl} alt={team?.name} />
+                                  <AvatarFallback className="text-xs">
+                                    {team?.tag || team?.name?.charAt(0) || 'T'}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-medium text-sm truncate">{team?.name || 'Unknown Team'}</div>
+                                  {team?.tag && (
+                                    <div className="text-xs text-primary">{team.tag}</div>
+                                  )}
+                                  {!isApproved && (
+                                    <div className="text-xs text-yellow-600">Pending</div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </Draggable>
+                        ) : (
+                          <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                            <div className="text-lg font-bold mb-1">#{slotIndex + 1}</div>
+                            <div className="text-xs text-center">Drop team here</div>
+                          </div>
+                        )}
+                        {provided.placeholder}
+                      </div>
+                    )}
+                  </Droppable>
+                </DragDropContext>
+              );
+            })}
+          </div>
+          
           <div className="text-center py-4">
             <div className="inline-flex items-center px-4 py-2 rounded-full bg-primary/10 text-primary text-sm">
               <Trophy className="w-4 h-4 mr-2" />
-              Winners advance to next round
+              First round matches: #1 vs #2, #3 vs #4, etc.
             </div>
           </div>
-        )}
-      </div>
-    </GlassCard>
-  );
+        </div>
+      </GlassCard>
+    );
+  };
 
-  const renderTableView = () => (
-    <GlassCard className="p-6">
-      <h4 className="font-display font-semibold text-lg mb-4 flex items-center">
-        <Users className="w-5 h-5 mr-2" />
-        Group Standings Preview
-      </h4>
-      
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b">
-              <th className="text-left py-3 px-2 font-semibold text-sm">Pos</th>
-              <th className="text-left py-3 px-4 font-semibold text-sm">Team</th>
-              <th className="text-center py-3 px-2 font-semibold text-sm">Played</th>
-              <th className="text-center py-3 px-2 font-semibold text-sm">Won</th>
-              <th className="text-center py-3 px-2 font-semibold text-sm">Lost</th>
-              <th className="text-center py-3 px-2 font-semibold text-sm">Points</th>
-            </tr>
-          </thead>
-          <tbody>
-            {approvedParticipants.map((participant, index) => {
-              const team = getTeamById(participant.teamId);
-              return (
-                <tr key={participant.id} className={`border-b hover:bg-muted/30 transition-colors ${
-                  index < 4 ? 'bg-primary/5' : ''
-                }`}>
-                  <td className="py-3 px-2">
-                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-xs font-bold">
-                      {index + 1}
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center">
-                      <Avatar className="w-8 h-8 mr-3">
-                        <AvatarImage src={team?.logoUrl} alt={team?.name} />
-                        <AvatarFallback className="text-xs">
-                          {team?.tag || team?.name?.charAt(0) || 'T'}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-medium text-sm">{team?.name || 'Unknown Team'}</div>
-                        {team?.tag && (
-                          <div className="text-xs text-primary">{team.tag}</div>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-2 text-center text-sm text-muted-foreground">0</td>
-                  <td className="py-3 px-2 text-center text-sm text-muted-foreground">0</td>
-                  <td className="py-3 px-2 text-center text-sm text-muted-foreground">0</td>
-                  <td className="py-3 px-2 text-center text-sm font-semibold">0</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      
-      {approvedParticipants.length > 0 && (
+  const renderTableView = () => {
+    const maxSlots = Math.max(8, localParticipants.length + 2);
+    const slots = Array.from({ length: maxSlots }, (_, i) => localParticipants[i] || null);
+
+    return (
+      <GlassCard className="p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h4 className="font-display font-semibold text-lg flex items-center">
+            <Users className="w-5 h-5 mr-2" />
+            Interactive Group Table
+          </h4>
+          <Button
+            onClick={handleRandomAssign}
+            variant="outline"
+            size="sm"
+            data-testid="button-random-assign-table"
+          >
+            <Shuffle className="w-4 h-4 mr-2" />
+            Random Fill
+          </Button>
+        </div>
+        
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="border-b">
+                <th className="text-left py-3 px-2 font-semibold text-sm">Pos</th>
+                <th className="text-left py-3 px-4 font-semibold text-sm">Team</th>
+                <th className="text-center py-3 px-2 font-semibold text-sm">Played</th>
+                <th className="text-center py-3 px-2 font-semibold text-sm">Won</th>
+                <th className="text-center py-3 px-2 font-semibold text-sm">Lost</th>
+                <th className="text-center py-3 px-2 font-semibold text-sm">Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              {slots.map((participant, slotIndex) => {
+                const team = participant ? getTeamById(participant.teamId) : null;
+                const isApproved = participant ? !!participant.approvedAt : false;
+                
+                return (
+                  <DragDropContext
+                    key={slotIndex}
+                    onDragEnd={(result) => {
+                      if (result.destination && result.source.droppableId === 'table-slot' && result.destination.droppableId === 'table-slot') {
+                        handleSlotDrop(slotIndex, result.draggableId);
+                      }
+                    }}
+                  >
+                    <Droppable droppableId="table-slot">
+                      {(provided, snapshot) => (
+                        <tr
+                          {...provided.droppableProps}
+                          ref={provided.innerRef}
+                          className={`border-b transition-colors ${
+                            snapshot.isDraggingOver
+                              ? 'bg-primary/10'
+                              : participant
+                              ? `hover:bg-muted/30 ${slotIndex < 4 ? 'bg-primary/5' : ''}`
+                              : 'bg-muted/10'
+                          }`}
+                          data-testid={`table-slot-${slotIndex}`}
+                        >
+                          <td className="py-3 px-2">
+                            <div className="flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-xs font-bold">
+                              {slotIndex + 1}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            {participant ? (
+                              <Draggable draggableId={participant.id} index={0} isDragDisabled={!isApproved}>
+                                {(provided, snapshot) => (
+                                  <div
+                                    ref={provided.innerRef}
+                                    {...provided.draggableProps}
+                                    {...provided.dragHandleProps}
+                                    className={`flex items-center ${
+                                      snapshot.isDragging ? 'opacity-50' : ''
+                                    } ${!isApproved ? 'opacity-60' : 'cursor-move'}`}
+                                  >
+                                    <Avatar className="w-8 h-8 mr-3">
+                                      <AvatarImage src={team?.logoUrl} alt={team?.name} />
+                                      <AvatarFallback className="text-xs">
+                                        {team?.tag || team?.name?.charAt(0) || 'T'}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                      <div className="font-medium text-sm">{team?.name || 'Unknown Team'}</div>
+                                      <div className="flex items-center space-x-2">
+                                        {team?.tag && (
+                                          <div className="text-xs text-primary">{team.tag}</div>
+                                        )}
+                                        {!isApproved && (
+                                          <Badge variant="outline" className="text-xs text-yellow-600 border-yellow-600">
+                                            Pending
+                                          </Badge>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </Draggable>
+                            ) : (
+                              <div className="flex items-center text-muted-foreground p-2 border-2 border-dashed rounded">
+                                <div className="text-sm">Drop team in position {slotIndex + 1}</div>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-2 text-center text-sm text-muted-foreground">0</td>
+                          <td className="py-3 px-2 text-center text-sm text-muted-foreground">0</td>
+                          <td className="py-3 px-2 text-center text-sm text-muted-foreground">0</td>
+                          <td className="py-3 px-2 text-center text-sm font-semibold">0</td>
+                          {provided.placeholder}
+                        </tr>
+                      )}
+                    </Droppable>
+                  </DragDropContext>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        
         <div className="mt-4 text-sm text-muted-foreground text-center">
           Each team will play against every other team in the group
         </div>
-      )}
-    </GlassCard>
-  );
+      </GlassCard>
+    );
+  };
 
-  const renderManualSeedingList = () => (
-    <GlassCard className="p-6">
-      <h4 className="font-display font-semibold text-lg mb-4">Drag to Reorder</h4>
-      
-      <DragDropContext onDragEnd={handleDragEnd}>
-        <Droppable droppableId="seeding-list">
-          {(provided) => (
-            <div
-              {...provided.droppableProps}
-              ref={provided.innerRef}
-              className="space-y-3"
+  return (
+    <div className="space-y-6">
+      {/* Seeding Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="font-display font-bold text-2xl">Tournament Seeding</h3>
+          <p className="text-muted-foreground">
+            Arrange participants by skill level. Higher seeds get better bracket positions.
+          </p>
+        </div>
+        
+        <div className="flex items-center space-x-3">
+          {isDirty && (
+            <Button
+              onClick={handleReset}
+              variant="outline"
+              size="sm"
+              data-testid="button-reset-seeding"
             >
-              {localParticipants.map((participant, index) => {
-                const team = getTeamById(participant.teamId);
-                const isApproved = !!participant.approvedAt;
-                
-                return (
-                  <Draggable
-                    key={participant.id}
-                    draggableId={participant.id}
-                    index={index}
-                    isDragDisabled={!isApproved}
-                  >
-                    {(provided, snapshot) => (
-                      <div
-                        ref={provided.innerRef}
-                        {...provided.draggableProps}
-                        className={`flex items-center p-4 rounded-lg border transition-all duration-200 ${
-                          snapshot.isDragging
-                            ? 'border-primary bg-primary/10 neon-glow'
-                            : isApproved
-                            ? 'border-border bg-card hover:bg-muted/50 cursor-move'
-                            : 'border-muted bg-muted/30 opacity-60'
-                        }`}
-                        data-testid={`seeding-item-${participant.id}`}
-                      >
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Reset
+            </Button>
+          )}
+          <Button
+            onClick={handleSave}
+            disabled={!isDirty || seedMutation.isPending}
+            size="sm"
+            data-testid="button-save-seeding"
+          >
+            <Save className="w-4 h-4 mr-2" />
+            {seedMutation.isPending ? 'Saving...' : 'Save Seeding'}
+          </Button>
+        </div>
+      </div>
+
+      {/* Interactive Bracket/Table View */}
+      {isPlayoffOrSwiss ? renderBranchView() : renderTableView()}
+
+      {/* Traditional List View for Reference */}
+      <GlassCard className="p-6">
+        <h4 className="font-display font-semibold text-lg mb-4 flex items-center">
+          <Users className="w-5 h-5 mr-2" />
+          Seeding List
+        </h4>
+        
+        <DragDropContext onDragEnd={handleDragEnd}>
+          <Droppable droppableId="participants">
+            {(provided, snapshot) => (
+              <div
+                {...provided.droppableProps}
+                ref={provided.innerRef}
+                className={`space-y-2 ${snapshot.isDraggingOver ? 'bg-primary/5 rounded-lg p-2' : ''}`}
+              >
+                {localParticipants.map((participant, index) => {
+                  const team = getTeamById(participant.teamId);
+                  const isApproved = !!participant.approvedAt;
+                  
+                  return (
+                    <Draggable
+                      key={participant.id}
+                      draggableId={participant.id}
+                      index={index}
+                      isDragDisabled={!isApproved}
+                    >
+                      {(provided, snapshot) => (
                         <div
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
                           {...provided.dragHandleProps}
-                          className={`mr-4 ${isApproved ? 'text-muted-foreground hover:text-foreground' : 'text-muted'}`}
+                          className={`flex items-center p-4 border rounded-lg transition-all ${
+                            snapshot.isDragging
+                              ? 'shadow-lg bg-card border-primary'
+                              : 'bg-card hover:bg-muted/50'
+                          } ${!isApproved ? 'opacity-60' : ''}`}
+                          data-testid={`participant-${participant.id}`}
                         >
-                          <GripVertical className="w-5 h-5" />
-                        </div>
-                        
-                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-primary to-secondary text-white font-bold mr-4">
-                          {index + 1}
-                        </div>
-                        
-                        <Avatar className="w-12 h-12 mr-4">
-                          <AvatarImage src={team?.logoUrl} alt={team?.name} />
-                          <AvatarFallback>
-                            {team?.tag || team?.name?.charAt(0) || 'T'}
-                          </AvatarFallback>
-                        </Avatar>
-                        
-                        <div className="flex-1">
-                          <h5 className="font-semibold">{team?.name || 'Unknown Team'}</h5>
+                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-sm font-bold mr-4">
+                            {index + 1}
+                          </div>
+                          
+                          <Avatar className="w-10 h-10 mr-4">
+                            <AvatarImage src={team?.logoUrl} alt={team?.name} />
+                            <AvatarFallback>
+                              {team?.tag || team?.name?.charAt(0) || 'T'}
+                            </AvatarFallback>
+                          </Avatar>
+                          
+                          <div className="flex-1">
+                            <div className="font-semibold">{team?.name || 'Unknown Team'}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {team?.tag && `Tag: ${team.tag}`}
+                            </div>
+                          </div>
+                          
                           <div className="flex items-center space-x-2">
-                            {team?.tag && (
-                              <span className="text-sm text-primary">{team.tag}</span>
-                            )}
                             {!isApproved && (
-                              <Badge variant="outline" className="text-xs text-yellow-600 border-yellow-600">
+                              <Badge variant="outline" className="text-yellow-600 border-yellow-600">
                                 Pending Approval
+                              </Badge>
+                            )}
+                            {isApproved && (
+                              <Badge variant="outline" className="text-green-600 border-green-600">
+                                Approved
                               </Badge>
                             )}
                           </div>
                         </div>
-                        
-                        <div className="text-right">
-                          <div className="flex items-center text-sm text-muted-foreground">
-                            <Hash className="w-4 h-4 mr-1" />
-                            Seed {index + 1}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </Draggable>
-                );
-              })}
-              {provided.placeholder}
-            </div>
-          )}
-        </Droppable>
-      </DragDropContext>
-    </GlassCard>
-  );
-
-  return (
-    <div className="space-y-6">
-      {/* Controls */}
-      <GlassCard className="p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="font-display font-bold text-xl mb-2">Tournament Seeding</h3>
-            <p className="text-muted-foreground">
-              Arrange participants to determine tournament bracket positions
-            </p>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Badge variant="outline">
-              {approvedParticipants.length} Approved Teams
-            </Badge>
-            {isDirty && (
-              <Badge variant="secondary">
-                Unsaved Changes
-              </Badge>
+                      )}
+                    </Draggable>
+                  );
+                })}
+                {provided.placeholder}
+              </div>
             )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          <Button
-            onClick={handleRandomSeeding}
-            variant="outline"
-            data-testid="button-random-seeding"
-          >
-            <Shuffle className="w-4 h-4 mr-2" />
-            Random Seeding
-          </Button>
-          
-          <Button
-            onClick={handleReset}
-            variant="outline"
-            disabled={!isDirty}
-            data-testid="button-reset-seeding"
-          >
-            <RotateCcw className="w-4 h-4 mr-2" />
-            Reset
-          </Button>
-          
-          <Button
-            onClick={handleSave}
-            disabled={!isDirty || saveSeeding.isPending}
-            data-testid="button-save-seeding"
-          >
-            <Save className="w-4 h-4 mr-2" />
-            {saveSeeding.isPending ? "Saving..." : "Save Seeding"}
-          </Button>
-          
-          <Button
-            onClick={() => generateBracket.mutate()}
-            className="bg-gradient-to-r from-primary to-secondary text-primary-foreground"
-            disabled={generateBracket.isPending || participants.length < 2}
-            data-testid="button-generate-bracket"
-          >
-            <Trophy className="w-4 h-4 mr-2" />
-            {generateBracket.isPending ? "Generating..." : "Generate Bracket"}
-          </Button>
-        </div>
-      </GlassCard>
-
-      {/* Format-specific views */}
-      {tournament?.formatType === 'GROUP' ? renderTableView() : renderBranchView()}
-      
-      {/* Manual seeding interface */}
-      {renderManualSeedingList()}
-
-      {/* Seeding Info */}
-      <GlassCard className="p-6">
-        <h4 className="font-display font-semibold text-lg mb-4">Seeding Information</h4>
-        <div className="space-y-3">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Total Participants</span>
-            <span className="font-semibold">{localParticipants.length}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Approved Participants</span>
-            <span className="font-semibold text-primary">{approvedParticipants.length}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">Pending Approval</span>
-            <span className="font-semibold text-yellow-600">
-              {localParticipants.length - approvedParticipants.length}
-            </span>
-          </div>
-        </div>
-        
-        <div className="mt-4 p-4 bg-muted/50 rounded-lg">
-          <p className="text-sm text-muted-foreground">
-            <strong>Note:</strong> Only approved participants will be included in the tournament bracket. 
-            Pending participants are shown but cannot be seeded until approved.
-          </p>
-        </div>
+          </Droppable>
+        </DragDropContext>
       </GlassCard>
     </div>
   );
