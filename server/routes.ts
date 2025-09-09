@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { z } from "zod";
 import { 
   insertTournamentSchema, 
@@ -13,6 +14,20 @@ import {
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
   // GET /api/v1/disciplines - List all disciplines
   app.get("/api/v1/disciplines", async (req, res) => {
     try {
@@ -50,11 +65,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // POST /api/v1/tournaments - Create tournament
-  app.post("/api/v1/tournaments", async (req, res) => {
+  // POST /api/v1/tournaments - Create tournament (protected)
+  app.post("/api/v1/tournaments", isAuthenticated, async (req: any, res) => {
     try {
       const validatedData = insertTournamentSchema.parse(req.body);
-      const tournament = await storage.createTournament(validatedData);
+      // Use the authenticated user's ID as the organizer
+      const tournamentData = {
+        ...validatedData,
+        organizerId: req.user.claims.sub
+      };
+      const tournament = await storage.createTournament(tournamentData);
       res.status(201).json(tournament);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -64,8 +84,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // PATCH /api/v1/tournaments/:id - Update tournament
-  app.patch("/api/v1/tournaments/:id", async (req, res) => {
+  // PATCH /api/v1/tournaments/:id - Update tournament (protected)
+  app.patch("/api/v1/tournaments/:id", isAuthenticated, async (req: any, res) => {
     try {
       const updates = insertTournamentSchema.partial().parse(req.body);
       const tournament = await storage.updateTournament(req.params.id, updates);
