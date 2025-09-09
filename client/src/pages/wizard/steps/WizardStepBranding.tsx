@@ -47,10 +47,10 @@ export function WizardStepBranding() {
   const brandingForm = useForm<BrandingForm>({
     resolver: zodResolver(brandingSchema),
     defaultValues: {
-      primaryColor: tournamentData.primaryColor || "#0ea5e9",
-      logoUrl: tournamentData.logoUrl || "",
-      bannerUrl: tournamentData.bannerUrl || "",
-      customCss: tournamentData.customCss || "",
+      primaryColor: "#0ea5e9",
+      logoUrl: "",
+      bannerUrl: "",
+      customCss: "",
     }
   });
 
@@ -72,14 +72,9 @@ export function WizardStepBranding() {
   useEffect(() => {
     // Always valid - branding is optional
     setValid(true);
-    updateTournament({
-      primaryColor,
-      logoUrl,
-      bannerUrl,
-      customCss,
-      sponsors: sponsors
-    });
-  }, [primaryColor, logoUrl, bannerUrl, customCss, sponsors, updateTournament, setValid]);
+    // Note: Branding properties are not currently stored in database schema
+    // This step is for future functionality
+  }, [setValid]);
 
   const addSponsor = (data: SponsorForm) => {
     const newSponsor = { 
