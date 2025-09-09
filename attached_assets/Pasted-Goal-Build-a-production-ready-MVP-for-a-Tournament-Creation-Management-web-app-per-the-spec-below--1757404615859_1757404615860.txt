@@ -1,0 +1,423 @@
+Goal
+Build a production-ready MVP for a Tournament Creation & Management web app per the spec below. Prioritize clean IA, correct data modeling, and a smooth organizer workflow. Keep code modular and easy to extend.
+
+Tech & Project Setup
+
+Stack: Vite + React + TypeScript + TailwindCSS + Zustand (state) + React Router.
+
+Backend: Node + Express + Prisma ORM + SQLite (local) (ready to swap to Postgres).
+
+API style: REST (versioned: /api/v1/...).
+
+Build: Single repo (server in /server, client in /client).
+
+Quality: ESLint + Prettier + simple Vitest unit tests for utils.
+
+Seed: Include seed script with sample sports, esports, example tournaments, teams, and matches.
+
+Important guardrails
+
+Do NOT regenerate entire files if only minor changes are needed.
+
+Keep functions pure; isolate side-effects.
+
+Centralize constants/enums and validation schemas.
+
+Use Zod for request/response validation.
+
+Core Concepts & Statuses
+
+Roles: Visitor, Participant (Player/Team Manager), Organizer, Admin.
+
+Tournament Status: draft → open_registration → seeding → live → completed → archived.
+
+Data Model (Prisma)
+
+Create prisma/schema.prisma with these models and enums:
+
+enum Category { SPORT ESPORT }
+enum TournamentStatus { DRAFT OPEN_REGISTRATION SEEDING LIVE COMPLETED ARCHIVED }
+enum DivisionType { GROUP PLAYOFF SWISS }
+enum Visibility { PUBLIC UNLISTED }
+enum RegistrationMode { OPEN INVITE CODE }
+enum MatchStatus { PENDING SCHEDULED LIVE REPORTED VERIFIED FINAL FORFEIT }
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  role         String   @default("visitor") // visitor, participant, organizer, admin
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Discipline {
+  id        String   @id @default(cuid())
+  category  Category
+  name      String   // Football, Basketball, Dota, LoL, Pickleball...
+  createdAt DateTime @default(now())
+}
+
+model Tournament {
+  id               String            @id @default(cuid())
+  name             String
+  slogan           String?
+  description      String?
+  visibility       Visibility        @default(PUBLIC)
+  registrationMode RegistrationMode  @default(OPEN)
+  expectedParticipants Int?
+  timezone         String            @default("UTC")
+  location         String?
+  startsAt         DateTime?
+  regStart         DateTime?
+  regEnd           DateTime?
+  status           TournamentStatus  @default(DRAFT)
+  formatType       DivisionType      // primary format
+  settingsJson     Json              // rules, tie-breakers, match length, etc.
+  disciplineId     String
+  discipline       Discipline        @relation(fields: [disciplineId], references: [id])
+  organizerId      String
+  organizer        User              @relation(fields: [organizerId], references: [id])
+  divisions        Division[]
+  participants     Participant[]
+  sponsors         Sponsor[]
+  landingPage      LandingPage?
+  invites          Invite[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Division {
+  id           String       @id @default(cuid())
+  tournamentId String
+  tournament   Tournament   @relation(fields: [tournamentId], references: [id])
+  name         String
+  type         DivisionType
+  order        Int
+  groupsJson   Json?        // group metadata for round-robin
+  matches      Match[]
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  tag       String?
+  logoUrl   String?
+  contactId String?
+  contact   User?     @relation(fields: [contactId], references: [id])
+  type      String    @default("team") // team or solo
+  createdAt DateTime  @default(now())
+}
+
+model Participant {
+  id            String     @id @default(cuid())
+  tournamentId  String
+  tournament    Tournament @relation(fields: [tournamentId], references: [id])
+  teamId        String
+  team          Team       @relation(fields: [teamId], references: [id])
+  seed          Int?
+  approvedAt    DateTime?
+  divisionId    String?
+  division      Division?  @relation(fields: [divisionId], references: [id])
+}
+
+model Match {
+  id                String     @id @default(cuid())
+  tournamentId      String
+  tournament        Tournament  @relation(fields: [tournamentId], references: [id])
+  divisionId        String
+  division          Division    @relation(fields: [divisionId], references: [id])
+  round             Int
+  bestOf            Int         @default(1)
+  scheduledAt       DateTime?
+  venue             String?
+  homeParticipantId String?
+  awayParticipantId String?
+  status            MatchStatus @default(PENDING)
+  resultJson        Json?
+  scoreEvents       ScoreEvent[]
+}
+
+model ScoreEvent {
+  id            String   @id @default(cuid())
+  matchId       String
+  match         Match    @relation(fields: [matchId], references: [id])
+  participantId String?
+  player        String?
+  minute        Int?
+  kind          String   // goal, assist, card, kill, tower, etc.
+  payloadJson   Json?
+  createdAt     DateTime @default(now())
+}
+
+model Sponsor {
+  id           String   @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  tier         String
+  name         String
+  logoUrl      String?
+  link         String?
+}
+
+model LandingPage {
+  id           String   @id @default(cuid())
+  tournamentId String   @unique
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  contentJson  Json
+  status       String    @default("draft") // draft/published
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Invite {
+  id           String   @id @default(cuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id])
+  code         String    @unique
+  expiresAt    DateTime?
+  usageLimit   Int?
+  usedCount    Int       @default(0)
+  createdAt    DateTime  @default(now())
+}
+
+API Endpoints (Express)
+
+Create controllers with Zod validation for payloads:
+
+POST /api/v1/tournaments → create draft (wizard step 0–2 data)
+
+PATCH /api/v1/tournaments/:id → update any settings (general, discipline, format)
+
+POST /api/v1/tournaments/:id/participants → add/apply/import (bulk CSV optional)
+
+POST /api/v1/tournaments/:id/seed → auto/manual seeding (save seed numbers)
+
+POST /api/v1/tournaments/:id/schedule → auto-schedule basic rounds
+
+GET /api/v1/tournaments/:id/bracket → return divisions & matches (format aware)
+
+PATCH /api/v1/matches/:id → set schedule, venue, participants (pre-start)
+
+POST /api/v1/matches/:id/report → score, events; mark Reported/Verified/Final
+
+POST /api/v1/matches/:id/dispute → open dispute (store in resultJson.notes)
+
+POST /api/v1/tournaments/:id/landing/generate → generate LP JSON from fields
+
+POST /api/v1/tournaments/:id/publish / /unpublish
+
+GET /api/v1/disciplines → list categories & items
+
+GET /api/v1/tournaments?filter=... → list (Upcoming/Ongoing/Past)
+
+Add Swiss pairing util (min viable): pair by current score, avoid repeats, fallback random.
+
+Client (React + Tailwind) — Routes & Pages
+
+/ Home: hero + “How it works”, CTA: Create Tournament, browse by Sport/Esport.
+
+/tournaments Browse: filters (discipline, status, date). Tabs: Upcoming, Ongoing, Past.
+
+/tournaments/:id Public Detail: Overview, Schedule, Brackets/Groups, Teams, Rules, News, Stats, Sponsors. Include shareable Landing Page link /t/:slug.
+
+/organizer Console:
+
+Setup Checklist (wizard status & missing items)
+
+Participants (approve/deny/add/remove; roster lock per phase)
+
+Seeding (auto/manual drag & drop)
+
+Schedule (calendar/grid; edit times/venues/servers)
+
+Matches (enter score, events, verify, disputes)
+
+Content (banner, sponsors, LP editor)
+
+Analytics (registrations, check-ins, completion rate, forfeits)
+
+UI Components (build reusable, folderized):
+
+Wizard Steps: 0 General Info → 1 Discipline → 2 Format → 3 Participants → 4 Review → 5 Branding → 6 Generate LP
+
+Bracket Viewer (single/double elim)
+
+Groups Table (round-robin points, tie-breakers)
+
+Swiss Round Pairings table
+
+ScoreEntry modal (sport/esport-aware)
+
+SponsorGrid, BannerUploader (with image preview)
+
+CSV Importer (participants)
+
+Division/Phase tabs
+
+LP Editor (block-based: Hero, Highlights, Timeline, Prize, FAQ, Sponsors)
+
+Format Rules (UI + server validation)
+
+Playoff: size=8/16/32; seeding random/manual; 3rd place toggle; double elim optional (W/L brackets).
+
+Groups (Round-Robin): groups=N, size=M; points config (W=3/D=1/L=0 default); tie-breakers order: head-to-head → diff → scored → tiebreak match.
+
+Swiss: rounds=R; pair by current score; no repeat pairings; tie-breakers: Buchholz, SB, head-to-head.
+
+Scoring & Events (discipline aware)
+
+Football/Basketball/Pickleball: per-period score; events: goal/assist/card/foul/point; validate non-negative, allow OT.
+
+Dota/LoL: series score (maps), per-map result; events: kills/objectives; MVP optional.
+
+Custom: allow freeform event kind with payload JSON.
+
+AI Landing Page Generation (MVP)
+
+Input: name, slogan, discipline, format, dates, location/region, prizes (optional), sponsors.
+
+Output JSON structure:
+
+{
+  "hero": {"title":"","subtitle":"","ctaLabel":"Register Now","ctaHref":"/tournaments/ID#register"},
+  "highlights":[{"label":"Format","value":""},{"label":"Starts","value":""},{"label":"Discipline","value":""}],
+  "timeline":[{"title":"Registration","date":""},{"title":"Seeding","date":""},{"title":"Kickoff","date":""}],
+  "prizes":[{"place":"Champion","reward":""}],
+  "faq":[{"q":"","a":""}],
+  "sponsors":[{"name":"","logoUrl":"","link":""}]
+}
+
+
+Render at /t/:slug from LandingPage.contentJson, with edit & publish controls in Organizer Console.
+
+Home & Browse Copy (seeded)
+
+Short explainer blocks (cards) for Create, Manage, Broadcast.
+
+Discipline directories: Sport (Football, Basketball, Pickleball, …) and Esport (Dota, LoL).
+
+Sample Seed Data
+
+Disciplines: Football, Basketball, Pickleball, Dota, LoL.
+
+One example tournament per discipline with:
+
+Status spanning: draft, open_registration, live.
+
+8–16 sample teams, seeded; 1–2 rounds of matches with results filled.
+
+State & Validation
+
+Wizard uses Zod schemas per step. Allow Save as draft anytime.
+
+Block submission if required fields missing (name, discipline, format type).
+
+Server validates all writes; returns typed errors.
+
+File Structure
+/client
+  /src
+    /components
+    /pages
+      Home.tsx
+      Browse.tsx
+      TournamentDetail.tsx
+      OrganizerConsole/
+      Wizard/
+    /lib (api, zod, utils, store)
+    /styles
+/server
+  /src
+    /routes
+    /controllers
+    /schemas (zod)
+    /services (seeding, scheduling, swiss)
+    /prisma
+  prisma/schema.prisma
+
+Minimal Tests
+
+Utils: swiss pairing (no repeats), points table sorting with tie-breakers, bracket seeding mapping.
+
+API contract test for POST /tournaments and POST /matches/:id/report.
+
+Acceptance Criteria (must have for completion)
+
+Wizard flow 0 → 6 works; draft saved per step; field validations applied.
+
+Organizer can add/remove teams, approve participants, set seeds, generate brackets.
+
+Organizer can update match participants before start, schedule times/venues, and report scores & events.
+
+Public tournament detail shows info sections + bracket/groups/schedule + sponsor blocks.
+
+LP auto-generates from data and is editable & publishable.
+
+Browse lists tournaments by discipline/status; Home links into each catalog.
+
+Code compiles on first run: npm run dev (client+server) with seeded SQLite.
+
+No hard-coded secrets; env handled via .env (document required keys).
+
+Stretch (nice to have, if time)
+
+OAuth (Replit Auth or email-less demo), role gates for Organizer/Admin.
+
+Webhooks for Discord/Slack (stub endpoints).
+
+Simple dispute workflow (open → resolved with reason).
+
+Export brackets as image/PNG.
+
+Instructions for the Generator
+
+Scaffold the monorepo and install deps.
+
+Implement Prisma schema, run prisma migrate dev and create a seed script.
+
+Build REST endpoints with Zod validation.
+
+Implement Wizard, Organizer Console, Public pages and components as listed.
+
+Add Tailwind with a clean, modern theme (rounded-2xl, soft shadows, grid layouts).
+
+Populate with seed data; ensure demo works end-to-end.
+
+Output clear README with run scripts and feature map.
+
+Non-Functional Requirements
+
+Timezone-aware scheduling.
+
+Accessible components (labels, keyboard nav).
+
+Mobile-first.
+
+Defensive programming: return helpful error messages.
+
+Final Deliverable
+
+A running app on Replit that lets me:
+
+Create a tournament (all steps),
+
+Add teams, seed, schedule, report scores/events,
+
+View public detail + generated landing page,
+
+Browse tournaments by sport/esport.
+
+If something is ambiguous, implement the simplest reasonable default and leave a clear // TODO: comment.
+
+Post-Generation Follow-ups
+
+(You can copy these as smaller prompts later)
+
+“Add double-elimination bracket rendering for playoff with losers’ bracket.”
+
+“Add CSV import for participants in Wizard step 3.”
+
+“Add Swiss standings view with Buchholz & SB tiebreakers.”
+
+“Add email/Discord notifications stubs when matches are scheduled or verified.”
