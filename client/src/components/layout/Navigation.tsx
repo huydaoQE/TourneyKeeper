@@ -9,7 +9,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export function Navigation() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
@@ -45,9 +45,9 @@ export function Navigation() {
   const handleCreateTournament = () => {
     // Check if user is authenticated before allowing tournament creation
     if (isAuthenticated) {
-      window.location.href = '/wizard';
+      setLocation('/wizard');
     } else {
-      window.location.href = '/auth';
+      setLocation('/auth');
     }
   };
 
