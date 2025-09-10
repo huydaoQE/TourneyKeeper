@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 import type { InsertTournament } from '@shared/schema';
 
 interface WizardState {
@@ -35,53 +34,41 @@ const initialState: WizardState = {
   errors: {}
 };
 
-export const useWizardStore = create<WizardStore>()(
-  persist(
-    (set, get) => ({
-      ...initialState,
-      
-      setStep: (step: number) => {
-        set({ currentStep: Math.max(0, Math.min(7, step)) });
-      },
-      
-      updateTournament: (data: Partial<InsertTournament> & { id?: string }) => {
-        set(state => ({
-          tournamentData: { ...state.tournamentData, ...data }
-        }));
-      },
-      
-      setValid: (valid: boolean) => {
-        set({ isValid: valid });
-      },
-      
-      setErrors: (errors: Record<string, string>) => {
-        set({ errors });
-      },
-      
-      reset: () => {
-        set(initialState);
-      },
-      
-      nextStep: () => {
-        const { currentStep } = get();
-        set({ currentStep: Math.min(7, currentStep + 1) });
-      },
-      
-      prevStep: () => {
-        const { currentStep } = get();
-        set({ currentStep: Math.max(0, currentStep - 1) });
-      }
-    }),
-    {
-      name: 'tournament-wizard',
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        currentStep: state.currentStep,
-        tournamentData: state.tournamentData
-      })
-    }
-  )
-);
+export const useWizardStore = create<WizardStore>()((set, get) => ({
+  ...initialState,
+  
+  setStep: (step: number) => {
+    set({ currentStep: Math.max(0, Math.min(7, step)) });
+  },
+  
+  updateTournament: (data: Partial<InsertTournament> & { id?: string }) => {
+    set(state => ({
+      tournamentData: { ...state.tournamentData, ...data }
+    }));
+  },
+  
+  setValid: (valid: boolean) => {
+    set({ isValid: valid });
+  },
+  
+  setErrors: (errors: Record<string, string>) => {
+    set({ errors });
+  },
+  
+  reset: () => {
+    set(initialState);
+  },
+  
+  nextStep: () => {
+    const { currentStep } = get();
+    set({ currentStep: Math.min(7, currentStep + 1) });
+  },
+  
+  prevStep: () => {
+    const { currentStep } = get();
+    set({ currentStep: Math.max(0, currentStep - 1) });
+  }
+}));
 
 interface TournamentDetailState {
   selectedView: 'overview' | 'bracket' | 'teams' | 'schedule' | 'rules';
