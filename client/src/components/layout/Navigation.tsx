@@ -110,7 +110,7 @@ export function Navigation() {
               <>
                 <Button 
                   variant="outline"
-                  onClick={() => window.location.href = '/auth'}
+                  onClick={() => setLocation('/auth')}
                   data-testid="button-sign-in"
                 >
                   <LogIn className="w-4 h-4 mr-2" />
@@ -195,7 +195,7 @@ export function Navigation() {
                       variant="outline"
                       className="w-full"
                       onClick={() => {
-                        window.location.href = '/auth';
+                        setLocation('/auth');
                         setIsMenuOpen(false);
                       }}
                       data-testid="button-mobile-sign-in"
