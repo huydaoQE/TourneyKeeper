@@ -16,7 +16,8 @@ import {
   CheckCircle,
   AlertCircle,
   ExternalLink,
-  Shield
+  Shield,
+  Grid3X3
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useOrganizerConsoleStore } from "@/lib/store";
@@ -195,12 +196,27 @@ export default function Console() {
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <div className={`grid grid-cols-1 gap-4 mb-8 ${tournament.formatType === 'GROUP' ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
             <GlassCard className="text-center">
               <Users className="w-8 h-8 text-primary mx-auto mb-2" />
               <p className="text-2xl font-bold">{participants.length}</p>
               <p className="text-sm text-muted-foreground">Participants</p>
             </GlassCard>
+            
+            {/* Groups Card (only for GROUP format) */}
+            {tournament.formatType === 'GROUP' && (
+              <GlassCard className="text-center">
+                <Grid3X3 className="w-8 h-8 text-green-500 mx-auto mb-2" />
+                <p className="text-2xl font-bold">
+                  {(() => {
+                    const settings = tournament.settingsJson as any;
+                    const teamsPerGroup = settings?.groupSize || 4;
+                    return Math.ceil(participants.length / teamsPerGroup);
+                  })()}
+                </p>
+                <p className="text-sm text-muted-foreground">Groups</p>
+              </GlassCard>
+            )}
             
             <GlassCard className="text-center">
               <Trophy className="w-8 h-8 text-secondary mx-auto mb-2" />
