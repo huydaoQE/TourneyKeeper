@@ -49,11 +49,11 @@ export function WizardStepBranding() {
   const brandingForm = useForm<BrandingForm>({
     resolver: zodResolver(brandingSchema),
     defaultValues: {
-      primaryColor: tournamentData.primaryColor ?? "#0ea5e9",
-      logoUrl: tournamentData.logoUrl ?? "",
-      bannerUrl: tournamentData.bannerUrl ?? "",
-      imageUrl: tournamentData.imageUrl ?? "",
-      customCss: tournamentData.customCss ?? "",
+      primaryColor: tournamentData.primaryColor || "#0ea5e9",
+      logoUrl: tournamentData.logoUrl || "",
+      bannerUrl: tournamentData.bannerUrl || "",
+      imageUrl: tournamentData.imageUrl || "",
+      customCss: tournamentData.customCss || "",
     }
   });
 
@@ -76,11 +76,11 @@ export function WizardStepBranding() {
   // Sync form values with tournament data on mount
   useEffect(() => {
     brandingForm.reset({
-      primaryColor: tournamentData.primaryColor ?? "#0ea5e9",
-      logoUrl: tournamentData.logoUrl ?? "",
-      bannerUrl: tournamentData.bannerUrl ?? "",
-      imageUrl: tournamentData.imageUrl ?? "",
-      customCss: tournamentData.customCss ?? "",
+      primaryColor: tournamentData.primaryColor || "#0ea5e9",
+      logoUrl: tournamentData.logoUrl || "",
+      bannerUrl: tournamentData.bannerUrl || "",
+      imageUrl: tournamentData.imageUrl || "",
+      customCss: tournamentData.customCss || "",
     });
   }, [tournamentData, brandingForm]);
 
