@@ -11,7 +11,7 @@ import { queryClient } from "@/lib/queryClient";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { WizardStepGeneral } from "./steps/WizardStepGeneral";
 import { WizardStepDiscipline } from "./steps/WizardStepDiscipline";
 import { WizardStepFormat } from "./steps/WizardStepFormat";
@@ -59,6 +59,7 @@ export default function TournamentWizard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const [showAuthDialog, setShowAuthDialog] = useState(false);
+  const hasInitialized = useRef(false);
 
   // Check authentication when component loads
   useEffect(() => {
@@ -67,9 +68,12 @@ export default function TournamentWizard() {
     }
   }, [isAuthenticated, isLoading, setLocation]);
 
-  // Always start fresh when tournament creation begins
+  // Only reset once when the wizard first loads
   useEffect(() => {
-    reset();
+    if (!hasInitialized.current) {
+      hasInitialized.current = true;
+      reset();
+    }
   }, []); // Only run once when component mounts
 
   const createTournamentMutation = useMutation({
