@@ -49,11 +49,11 @@ export function WizardStepBranding() {
   const brandingForm = useForm<BrandingForm>({
     resolver: zodResolver(brandingSchema),
     defaultValues: {
-      primaryColor: "#0ea5e9",
-      logoUrl: "",
-      bannerUrl: "",
-      imageUrl: "",
-      customCss: "",
+      primaryColor: tournamentData.primaryColor || "#0ea5e9",
+      logoUrl: tournamentData.logoUrl || "",
+      bannerUrl: tournamentData.bannerUrl || "",
+      imageUrl: tournamentData.imageUrl || "",
+      customCss: tournamentData.customCss || "",
     }
   });
 
@@ -73,15 +73,30 @@ export function WizardStepBranding() {
   const imageUrl = brandingForm.watch("imageUrl");
   const customCss = brandingForm.watch("customCss");
 
+  // Sync form values with tournament data on mount
+  useEffect(() => {
+    brandingForm.reset({
+      primaryColor: tournamentData.primaryColor || "#0ea5e9",
+      logoUrl: tournamentData.logoUrl || "",
+      bannerUrl: tournamentData.bannerUrl || "",
+      imageUrl: tournamentData.imageUrl || "",
+      customCss: tournamentData.customCss || "",
+    });
+  }, [tournamentData, brandingForm]);
+
   useEffect(() => {
     // Always valid - branding is optional
     setValid(true);
     
-    // Update tournament data with image URL
-    if (imageUrl) {
-      updateTournament({ imageUrl });
-    }
-  }, [setValid, imageUrl, updateTournament]);
+    // Update tournament data with all form values
+    updateTournament({ 
+      primaryColor,
+      logoUrl: logoUrl || undefined,
+      bannerUrl: bannerUrl || undefined,
+      imageUrl: imageUrl || undefined,
+      customCss: customCss || undefined,
+    });
+  }, [setValid, primaryColor, logoUrl, bannerUrl, imageUrl, customCss, updateTournament]);
 
   const addSponsor = (data: SponsorForm) => {
     const newSponsor = { 
